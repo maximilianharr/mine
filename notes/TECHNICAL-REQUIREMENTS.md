@@ -32,7 +32,7 @@ tags:
 | --- | --- |
 | `title` | required by the app |
 | `created` | UTC instant to the second, set once when the note is first saved |
-| `updated` | UTC instant to the second, set by every save from the app |
+| `updated` | UTC instant to the second, set by every save from the popup; a card's pin leaves it as it was |
 | `tags` | a YAML list, lower case, a space written as `-`; omitted when empty |
 | `pinned` | `true` when the note is pinned; omitted otherwise |
 
@@ -66,7 +66,12 @@ drag (`shared/drag.js` and its `dockable()`). The discard prompt reads and write
 
 The popup holds a **draft** — title, tags, pinned, body — and compares it with the note as opened; the
 disk shows when the two differ. A save rewrites the frontmatter it read with the draft's
-fields and a new `updated`, leaving every other key as it was.
+fields and a new `updated`, leaving every other key as it was. **A card's pin** writes the same
+file with `pinned` set or removed and nothing else changed — `updated` included — as one commit
+of its own.
+
+The desktop tag list and the filter's Tags list read and write the one `notes.tags` value, so they
+cannot disagree.
 
 ## Service worker
 

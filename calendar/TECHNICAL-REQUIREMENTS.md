@@ -131,7 +131,7 @@ would be read by nothing and shown nowhere.
    `start`, and the covers test that follows keeps it only where it lands. Looking overrides up
    by the rule's dates alone drew an occurrence dragged from the 1st to the 30th in no view that
    held the 30th without the 1st.
-4. Drop groups switched off in the filter.
+4. Drop groups and types switched off in the filter.
 5. Sort: all-day first, then by start time.
 
 Index overrides by `` `${series}|${recurrenceId}` `` once per load; a linear scan per occurrence
@@ -189,7 +189,8 @@ They are in the repo because the sprint a task belongs to is *derived* from them
 they would make the same file report a different sprint on a phone than on a laptop, and moving
 a card would then write the wrong date. Everything else — theme, date format, time zone, week
 start, show-calendar-weeks, the group filter, the board's orientation — is a device preference
-in IndexedDB, the group filter under `calendar.hiddenGroups` and the orientation under
+in IndexedDB, the group filter under `calendar.hiddenGroups`, the type filter under
+`calendar.hiddenTypes` (the unticked of `task` and `event`, empty when both show) and the orientation under
 `calendar.boardOrientation`, which holds `horizontal` or `vertical` and is absent until picked.
 Theme and date format are Mine-wide keys, not the calendar's.
 

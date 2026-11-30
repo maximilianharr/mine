@@ -24,7 +24,11 @@ in the main app, and every app in a subfolder uses them.** Verified on iPhone an
 
 ## Main app
 
-A tile per app: its `icon.svg` above its folder name.
+A tile per app: its `icon.svg` above its folder name. **The icon is drawn in the page's ink**, the
+colour of the name under it: dark on the light themes and the paper-coloured ink on the dark ones
+— `dark`, `coffee`, and `system` while the device is dark. An icon is an outline in
+`currentColor`, which an `<img>` cannot inherit, so left alone it is black on every theme and all
+but invisible on a navy page.
 
 ## First run
 

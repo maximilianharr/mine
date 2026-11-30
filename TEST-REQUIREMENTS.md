@@ -84,7 +84,8 @@ password field — the token is never a readable field, in Mine or anywhere.
 
 **A tile per app, each one opening its folder and drawing its own icon.** `naturalWidth > 0`,
 not just that an `img` is in the markup: an app added to `shared/apps.js` without an `icon.svg`
-beside it would otherwise pass.
+beside it would otherwise pass. **The icon is drawn in the page's ink**: under `dark` and
+`coffee` its stroke resolves to the theme's `--fg`, not black, and under `light` it stays dark.
 
 **No update is offered when none is waiting**, and the banner is `display: none` rather than
 merely invisible. A class rule setting `display` beats the UA stylesheet's `[hidden]`, so this
@@ -264,7 +265,8 @@ popup is open — that is what keeps it still — and reads it the moment the po
 
 **A new entry is a draft like any other.** That a `+` opens the popup with the title row active
 and **every other row live** — clicking one opens its editor — with the when seeded from where it
-was created, and that a `+` in a kanban column header seeds the stage, read off the toggle row.
+was created, and that the board's add field seeds the title and the stage, read off the title and
+toggle rows.
 That the **disk is disabled until the title has text** and enabled once it has, resolved from the
 disabled state and not from how it looks. That closing it writes **nothing**: no file appears and
 the queue is empty, which is what keeps a stray `+` from leaving an `Untitled` behind.
@@ -326,7 +328,9 @@ short inside it, where it used to widen the column and push the week past the pa
 view** and leaves every event where it was; that `important only` keeps what is marked, **events
 included**, and drops what is not. That the filter button carries **one per kind of narrowing** — two
 switches on reads `2`, not the number of things hidden — that it is empty when nothing is
-filtered, and that **both survive a reload**, which is what the per-device storage is for.
+filtered, and that **both survive a reload**, which is what the per-device storage is for. That
+unticking `Event` in the Type row hides every event from the month and leaves the tasks, that
+unticking `Task` does the reverse, and that the Type row is **absent on the board**.
 
 **That the `x` is the rightmost control in every popup**: the entry popup, each active row, each
 field popup, the day preview, the filter dropdown and the settings panel. Resolved from the buttons' left edges, so a row that reads
@@ -419,7 +423,8 @@ that still stretches to the bottom edge is the old sheet in new paint. **And the
 centred on a desktop too**, measured at 900 px, because it is no longer anchored to the cell that
 opened it — the check that catches a third overlay mechanism growing back.
 
-**The filter dropdown.** That it holds a `Category` row, a `Stage` row and no list of either. That
+**The filter dropdown.** That it holds a `Category` row, a `Stage` row, a `Type` row and no list
+of any of them. That
 the category row opens a checkbox per group, each with its colour; that unticking one leaves the
 rest on and **lights the row's icon**; that the list's `x` leaves the filter open, a second tap on
 a row shuts its list, and a tap outside shuts both. That on the board the filter adds an assignee and **one** important
@@ -482,13 +487,21 @@ to be, which is the regression this check exists for.
 **The month fills the window.** That the month grid's bottom edge reaches the bottom of the
 calendar window — within a pixel or two of the sync line above the viewport's end — rather than
 stopping at the height its cells happen to need, and that it does so at 320 px and on a desktop
-alike without the page gaining a vertical scroll. That a cell still shows at most four lines on
+alike without the page gaining a vertical scroll: the document's scroll height is no more than the
+window's, **with the sync line showing** — `in sync` and a pending count alike — since a grid
+that filled the window and pushed the sync line below it is the failure this check missed. That a cell still shows at most four lines on
 a desktop and two at 320 px: the rows got taller, the cap did not change.
 
-**A month cell.** That a task line carries no done-rectangle, and that a long title is clipped
-with no `…` — resolved from the computed `text-overflow` and the line's width against the
-cell's, not from a screenshot. One-tap done must still be there in the week grid, the day grid
-and the day preview.
+**A month cell.** That a task line carries the done square **on a desktop and none at 320 px**,
+and that a long title is clipped with no `…` — resolved from the computed `text-overflow` and the
+line's width against the cell's, not from a screenshot. The square must also be there in the week
+grid, the day grid and the day preview.
+
+**The done square.** That it is square — its width equals its height — and that it draws a
+checkmark when the task is done and an empty outline otherwise, with **no solid fill** in either.
+That ticking one writes `done`, and that unticking a done task writes **`doing`**, not `todo`,
+read back from the file; and that on a repeating task it writes an override for that occurrence
+and leaves the rule as it was.
 
 **The year view.** That clicking a day opens the day preview, and that clicking a month's name
 opens the month view showing the month that was clicked — not the month the anchor happened to be
@@ -507,11 +520,12 @@ removed both would pass as one that removed one.
 left edge is at or past the viewport's right edge. This is the check the sliver of `done` beside
 `doing` failed, and a gap reintroduced between the columns must turn it red. That the header's
 `‹` `›` page between the columns and are disabled at todo and at done; that the two of them
-**fill the header's width** up to the `+`, are of equal width, and leave the stage name centred
+**fill the header's width**, are of equal width, and leave the stage name centred
 between them; that an enabled one has a background and a disabled one has none, so the pair
 cannot be made large by making the disabled one look live; that a sideways touch gesture on the
-board changes nothing; and that a column header's `+` opens a new task in that stage. That the
-header carries **no card count and no colour dot**, and that the stage name is drawn in its own
+board changes nothing; and that typing in the add field on `doing` and pressing Enter opens a new
+task titled with what was typed, in **`doing`**. That the header carries **no `+`, no card count
+and no colour dot**, and that the stage name is drawn in its own
 stage colour — red, yellow, green — read off the `--doing` property rather than against a hex,
 since each stage colour now has a light value and a dark one and a hex would pin the check to
 one theme. Each of these
@@ -522,10 +536,19 @@ written in a way that a stacked board would satisfy by accident.
 **all three stages are on screen**, their boxes stacked — each one's top below the previous one's
 bottom — and each as wide as the board; that **no header carries a `‹` or a `›`** at either
 width, since there is nothing off screen to page to; that each header keeps its coloured name and
-its `+`; and that a card on a phone keeps its own `<` `>`, which move it as before. That the
+no `+`; and that a card on a phone keeps its own `<` `>`, which move it as before. That the add
+field opens its task in **`todo`** here, at both widths. That the
 board **does not extend sideways** at 320 px, the rule that holds in every view. And that
 switching back to `horizontal` restores the one-column strip and its pager, so the two layouts
 are reachable from each other and not a one-way door.
+
+**The add field.** That it sits directly above the stages — its bottom edge above the first
+stage's top — and spans exactly their width: the one column at 320 px, all three at 900 px, read
+from the bounding boxes. That `+` and Enter each open the popup on a new task **titled with the
+typed text**, dated on the **first day of the selected sprint** — with a later sprint picked, not
+the current one — in `todo` on a desktop, and that the field is then empty. That with nothing
+typed it opens an empty new task. That with the pane docked at the bottom it is **still directly
+above the stages**. That closing the popup unsaved writes nothing.
 
 **The kanban on a desktop.** That a column header has no `‹` `›` at all in either orientation,
 since every stage is on screen, and that **a card has none either** — the stage is changed by
@@ -644,8 +667,20 @@ empty note whose disk is disabled until it has a title, and whose save writes a 
 typed in the tags popup; that the trashcan, with `confirm` stubbed, deletes the file; and that
 an edited popup's `x` asks before discarding, and does not once `mine.confirmDiscard` is off.
 
-**The filter.** That ticking one tag shows only the notes carrying it, two tags show either, and
-`untagged` shows the note with none; that the funnel shows the count; and that a reload keeps it.
+**The pin on a card.** That every card carries one, filled on pinned notes and an outline on the
+rest; that tapping it on an unpinned note writes `pinned: true` **with `updated` unchanged**,
+moves the card to the front and **opens no popup**; and that tapping it again removes the key and
+the card goes back to its place by date.
+
+**The filter.** That the dropdown holds a `Tags` row and no list; that the row opens the tag list
+over the filter and its icon lights while a tag is ticked. That ticking one tag shows only the
+notes carrying it, two tags show either, and `untagged` shows the note with none; that the funnel
+shows the count; and that a reload keeps it.
+
+**The tag list.** That at 1200 px a list of every tag, then `untagged`, sits left of the grid, and
+that at 360 px it is absent. That clicking a tag there narrows the grid, **ticks the same tag in
+the filter** and raises the funnel's count, and that unticking it in the filter unmarks it in the
+list.
 
 **The header dock.** That a held drag of the header to the lower half docks it at the bottom and
 stores `mine.barPosition`, and that the calendar then opens docked at the bottom too.

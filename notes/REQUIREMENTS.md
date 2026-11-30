@@ -19,8 +19,9 @@ colour and no file of their own: a tag exists as long as some note carries it, a
 tags anywhere in the app is the list the notes carry.
 
 **A note can be pinned**, and a pinned note is shown before every unpinned one, whatever their
-dates. The pin is a toggle at the left of the popup's top row, filled while the note is pinned,
-and like any other change it is written by the disk.
+dates. There are two pins: a toggle at the left of the popup's top row, filled while the note is
+pinned, which like any other change in the popup is written by the disk; and one in the **top
+right of every card**, which writes at once (see [The cards](#the-cards)).
 
 There is nothing else — no archive, no colour, no reminder. A deleted note is deleted; the
 repo's history is the archive. Each of these is one frontmatter key away if it is ever wanted.
@@ -52,9 +53,17 @@ it at the bottom in the calendar and it is at the bottom here too.
 The sync line sits below the cards, or above them when the header is docked at the bottom, and is
 a button to the logs, as in the calendar.
 
+**On a desktop a tag list runs down the left of the grid**: every tag any note carries,
+alphabetically, then `untagged`, each a row you click. It is **the filter, shown a second time**,
+not a filter of its own: clicking a tag ticks it exactly as ticking it in the filter would, a
+ticked tag is marked in both, the funnel counts it, and clicking it again unticks it. Several
+can be ticked and the grid shows the notes carrying **any** of them, as the filter does. **On a
+phone there is no list** — there is no width for it beside two columns of cards — and the funnel's
+Tags row is the way to narrow the grid.
+
 ## The cards
 
-A card shows the **title** in the serif, then the **body rendered** by [Mine's shared
+A card shows the **pin** in its top right, the **title** in the serif, then the **body rendered** by [Mine's shared
 renderer](../REQUIREMENTS.md#markdown-bodies) and cut off after about eight lines, then the
 **tags** as `#home #shopping`, and the **updated date** in Mine's date format. A note with an
 empty body is a title, its tags and its date.
@@ -67,6 +76,12 @@ of notes is scanned rather than read in sequence.
 
 Tapping a card opens the note. A checkbox on a card is drawn, not operated, as everywhere in
 Mine.
+
+**The pin on a card is on every card at every width**: filled on a pinned note, an outline on the
+rest. Tapping it pins or unpins the note **at once** — one commit, no popup, no disk — and the
+grid re-sorts. Tapping it never opens the note. **It does not change the note's `updated`**: a
+pin is not an edit of the note, and unpinning one puts it back where its date already placed it
+rather than at the front.
 
 With nothing to show, the grid says so: `No notes yet — + makes one`, or, with a filter on,
 `No notes match the filter`.
@@ -112,8 +127,12 @@ search; closing it comes back to the search as it was. Search ignores the filter
 
 ## The filter, the settings and the logs
 
-**The filter** is a dropdown off the funnel with a checkbox per tag, alphabetically, and
-`untagged` last. **With nothing ticked every note shows.** Ticking tags narrows the grid to the
+**The filter** is a dropdown off the funnel holding one row, **Tags** — a tag icon with `Tags`
+beside it, shaped like the calendar filter's Category row. Tapping it opens the tag list as a
+popup over the filter, a checkbox per tag, alphabetically, and `untagged` last; its `x` or a
+second tap on the row shuts it and leaves the filter, a tap outside shuts both, and a long list
+scrolls inside it. **The row's icon is lit while any tag is ticked.** The desktop tag list beside
+the grid is the same selection. **With nothing ticked every note shows.** Ticking tags narrows the grid to the
 notes that carry **any** of them — `#home` and `#work` together show both — and `untagged` adds
 the notes with no tag. It is the reverse of the calendar's filter, where everything starts ticked:
 with dozens of tags, "show me these" is the common case and "hide those" is not.

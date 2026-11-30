@@ -201,10 +201,11 @@ day the week is set to start on. ISO weeks run Monday to Sunday, so a row beginn
 holds one day of one ISO week and six of the next; the number shown is the one the rest of the
 row is in.
 
-**There is no `+` in the top pane.** An entry is created where it will live: by clicking empty
-space in a day, week or month cell, by the small `+` in the day preview, or — in the kanban — by
-the `+` in a column header, which creates a task in that column's stage on the first day of the
-selected sprint. In the year view it is the day preview's `+`, as everywhere else.
+**There is no `+` in the top pane.** In a calendar view an entry is created where it will live:
+by clicking empty space in a day, week or month cell, or by the small `+` in the day preview. In
+the year view it is the day preview's `+`, as everywhere else. **The board is the exception**: it
+has an add field of its own, directly above the stages and described under
+[Kanban](#kanban), because a task is named before it is placed and a board has no day to click.
 
 ## Views
 
@@ -237,10 +238,16 @@ selected sprint. In the year view it is the day preview's `+`, as everywhere els
   tap away in the day preview. A cell shows at most four on desktop and two on a phone, then
   `+N`. A line is a single line of text: a title too long for the cell is **clipped at the
   cell's edge with no `…`**, because three dots cost three characters in the one place in the app
-  where characters are scarcest, and a clipped word already says there is more. The month view
-  carries **no done-rectangle** — that width goes to the title; one-tap done stays in the week
-  and day grids and in the day preview, and a task seen in the month is moved through its popup
-  or on the board. Clicking empty space in a cell creates an entry; clicking an entry opens it.
+  where characters are scarcest, and a clipped word already says there is more. **On a desktop a
+  task's line carries the done square at its right**, as in the week and day grids; **on a phone
+  it does not** — seven columns across a phone leave no width for it beside the title, and a task
+  seen there is moved through the day preview, its popup or the board. Clicking empty space in a
+  cell creates an entry; clicking an entry opens it.
+
+  **The month fits the window, sync line included.** The grid and the sync line under it are no
+  taller than the window between them, so the page never scrolls vertically in the month view at
+  any width: a grid that filled the window and left the sync line hanging below it made the
+  whole page scroll by the height of one line.
 - **Week** — columns are the days, rows are the 24 hours.
 - **Day** — the week view for a single day, with more detail per entry, and **with no day header
   row**. The weekday and the date are already the period label in the top pane, and `TUE 20`
@@ -249,6 +256,14 @@ selected sprint. In the year view it is the day preview's `+`, as everywhere els
   above them. The week view keeps its seven headers: those name seven different days, and the
   pane names none of them.
 - **Kanban** — below.
+
+**The done square.** A task's line in the week and day grids, in the day preview and — on a
+desktop — in the month carries a small **square** at its right. It is an outline while the task
+is not done and holds a **checkmark** once it is; it is never filled solid. Ticking it moves the
+task to `done`; unticking it moves it to **`doing`**, not back to `todo` — a task that was done
+and is not any more was started, and `todo` would claim it never was. One tap writes the stage,
+as the popup's disk would, and on a repeating task it records an override for that occurrence
+alone. An event has no square.
 
 ### An entry that lasts days
 
@@ -643,8 +658,8 @@ often than it is written, which is the same argument the rows make, with more te
 
 A new entry is **a draft like any other edit**, and no row behaves differently in it. It opens
 with its title row active and the when seeded from wherever it was made — the cell, the day
-preview's `+`, or a kanban column header, which seeds the stage as well — and every other row is
-live from the start. The disk creates the file; until it is pressed, a `+` opened and thought
+preview's `+`, or the board's add field, which seeds the title and the stage as well — and every
+other row is live from the start. The disk creates the file; until it is pressed, a `+` opened and thought
 better of leaves no file and no commit.
 
 **The disk is disabled until the title has something in it**, because an entry must have one.
@@ -801,19 +816,44 @@ the device — if they differed between two devices the same card would be in di
 A repeating task contributes one card per occurrence inside the sprint. Moving one records an
 override for that occurrence alone; the rule itself is never rewritten.
 
-Each column header shows its state and a `+` that creates a task in that stage, on the first day
-of the selected sprint. **The state's name carries the colour** — `todo` red, `doing` yellow,
+Each column header shows its state. **The state's name carries the colour** — `todo` red, `doing` yellow,
 `done` green, the board's own three colours exactly. They are declared as `--todo`, `--doing`
 and `--done` in the stylesheet rather than written as hexes in the code, and each has a value
 for the light theme and one for each night palette: a yellow that is readable on paper is not the yellow
 that is readable at night. There is no colour dot and no
 card count: the dot said what the coloured name now says, and a count is a number nobody acts
-on. The name is **centred and drawn at twice the size**; the `+` stays at the right of the
-header, where it is the board's only way to make a task, since the top pane has none. The sprint
+on. The name is **centred and drawn at twice the size**, and the header carries **no `+`**. The sprint
 selector sits in the top pane, because one board shows one sprint, and the filter is its own button
 in the pane like everywhere else. On the board that filter gains an assignee and a single
 **important only** toggle — one switch, now that importance is a yes or no, where four priority
 chips used to ask which tiers you meant.
+
+### The add field
+
+**Directly above the stages sits a text box with a `+` at its right**, and it is the board's one
+way to make a task:
+
+```
+[ Call the plumber                                   ] [+]
+[ todo ]            [ doing ]            [ done ]
+```
+
+Typing a title and pressing `+` or Enter opens the entry popup on a **new task** whose title is
+what was typed, dated on the **first day of the selected sprint** — the board you are looking at,
+which is where the card then appears — and the field empties. With nothing typed, `+` and Enter
+open the same popup with an empty title, as the column header's `+` used to. Nothing is written
+until the popup's disk, as with any new entry.
+
+**The stage it seeds** is `todo` on a desktop and on a stacked board at any width. On a phone's
+horizontal board it is **the stage on screen**: paging to `doing` and typing makes a `doing` task,
+because that is the column the card is then seen landing in.
+
+**It is as wide as the stages under it**: all three columns on a desktop, the one column on a
+phone, the full width of a stacked board. It belongs to the board, not to the pane, so it stays
+**directly above the stages wherever the pane is docked** — at the bottom, the pane moves and the
+field does not. There is one field rather than a `+` per column because a title is the first
+thing known about a task and its stage the least: three buttons made you pick a column before
+you had said what it was for.
 
 ### Vertical and horizontal
 
@@ -826,7 +866,7 @@ the wrong way round for a stage holding fifteen cards and one holding none. Stac
 takes the whole width and only the height its cards need, and the board is read by scrolling
 down — the direction everything else in Mine is read in.
 
-- **A stacked stage keeps its header**: the coloured name and the `+`, as before.
+- **A stacked stage keeps its header**: the coloured name, as before.
 - **The phone's `‹` `›` pager is horizontal's alone.** It exists because exactly one column is
   on screen and it is the only way to see another; stacked, all three are already there, so
   there is nothing to page and the header carries neither arrow. The rule that **exactly one
@@ -886,7 +926,7 @@ popup on top of the move. This holds for every control a card may ever carry, an
 reason a card may carry none that is not worth the care.
 
 On desktop all three columns are shown, and each header is
-its stage's name, centred, with the `+` at its right and **no `‹` `›`** — with every column on
+its stage's name, centred, and **no `‹` `›`** — with every column on
 screen there is nothing for a per-column pager to page. On a phone, **horizontally**, one column
 fills the screen and its header pages between the three: `[‹] doing [›]`, the two buttons
 flanking the stage name on a background of their own — because the `<` `>` on a card mean
@@ -894,11 +934,11 @@ something else entirely, they move that card. Stacked, there is nothing off scre
 so a vertical board's headers carry no arrows at any width.
 
 **The pager fills the header.** The two arrows are equal, flexible halves taking the whole width
-left of the `+`, the stage name centred between them, and each sits on a background **slightly
+of the header, the stage name centred between them, and each sits on a background **slightly
 brighter than the header's own**, so the target is visible and not merely large:
 
 ```
-[     ‹     ]   doing   [     ›     ]  [+]
+[     ‹     ]      doing      [     ›     ]
 ```
 
 This is the control pressed most often on a phone board, because it is the only way to see
@@ -968,7 +1008,7 @@ there.
 
 | overlay | holds |
 | --- | --- |
-| Filter (a dropdown) | a **Category** row, a **Stage** row and **important only**; on the board also an **assignee** |
+| Filter (a dropdown) | a **Category** row, a **Stage** row, a **Type** row and **important only**; on the board an **assignee** and no Type row |
 | Settings (a centred panel) | the nine rows below |
 | Logs (a centred panel) | the last sync attempt, the changes still queued, `push now`, `discard all` |
 
@@ -976,20 +1016,25 @@ there.
 checkbox per stage — `Todo`, `Doing`, `Done`, each with its colour. A month with the done ones out of it is as much a thing to want as a board of them.
 
 A stage switched off hides **tasks** and nothing else: an event has no stage to be judged by.
+**The Type row** holds a checkbox each for `Task` and `Event`, both ticked to start with;
+unticking one hides every entry of that type from the day, week, month and year views. **The board
+does not show the row**, because it holds nothing but tasks — and a type switched off there would
+be a filter that could only ever empty the board.
 `important only` hides whatever is not marked, **events included**, because that is what the
 words say and a month of what matters is the thing worth having. Both are remembered per device,
 like the groups: a filter that empties a month is one you want to find still on after a reload —
 and the filter button says it is.
 
 **A filter that is on says so on its button**: a small count at its top right, in a circle.
-It counts **one per kind of narrowing** — the groups, the stages, importance, the assignee — so
-it never passes four. One per switched-off thing would read `16` in a repo with twenty groups
+It counts **one per kind of narrowing** — the groups, the stages, the type, importance, the
+assignee — so it never passes five. One per switched-off thing would read `16` in a repo with twenty groups
 and fifteen hidden, which is a true number nobody can act on; `3` says there are three things to
 look at in the one place that lists them.
 
-**The categories and stages are each behind a row** — an icon with `Category` or `Stage` beside it — so the filter stays short however many
-there are. A tap opens that list as a popup over the filter, one checkbox per item, each showing
-its colour; only one of the two is open at a time. Its `x` or a second tap on the row shuts it
+**The categories, stages and types are each behind a row** — an icon with `Category`, `Stage` or
+`Type` beside it — so the filter stays short however many there are. A tap opens that list as a
+popup over the filter, one checkbox per item, each showing its colour where it has one; only one
+of them is open at a time. Its `x` or a second tap on the row shuts it
 and leaves the filter; a tap outside shuts both. **A row's icon is lit while its list has something
 switched off.** A long list scrolls inside its popup. This is a view filter and is remembered per
 device; groups are *named and coloured* in the settings panel's **edit groups**, not here.
