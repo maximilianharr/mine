@@ -149,6 +149,11 @@ const tapRow = async field => {
   await sleep(350);
 };
 const openRow = tapRow;
+// The pin and the person in the icon row show and hide their rows; nothing else does.
+const showLine = async field => {
+  await ev(`document.querySelector('#f-rows .quick [data-field="${field}"]').click()`);
+  await sleep(350);
+};
 // A row has no save of its own: closing it keeps what is in it, because the editor has been
 // writing into the draft all along. Its trashcan and its x sit at the right of the line itself.
 const rowX = async field => {
@@ -327,7 +332,8 @@ eq('and no pen anywhere in the popup',
   await ev(`document.querySelectorAll('#popup [aria-label^="Edit"]').length`), 0);
 eq('a new entry is an event, and its row is the flags then the fields',
   (await ev(FLAGS)).map(label),
-  ['All-day', 'Important', 'Category', 'Repeat', 'Alerts', 'Hide the field names']);
+  ['All-day', 'Important', 'Category', 'Repeat', 'Alerts', 'Location', 'Participants',
+    'Hide the field names']);
 eq('and its row says 24h, not a sun', await ev(words('#f-rows .quick')), ['24h', '!']);
 // An entry must have a title, and that is the only way a new entry differs from an edit.
 eq('the disk is disabled until the title has text',
@@ -353,6 +359,16 @@ eq('the quick row is below the when row', await ev(
      .compareDocumentPosition(document.querySelector('#f-rows .quick')) & 4 ? 'after' : 'before'`),
   'after');
 
+eq('location and participants have no row until their icon shows one',
+  (await ev(FIELD_ROWS)).map(r => r.field), ['group', 'recurrence', 'alerts']);
+await showLine('location');
+eq('the pin shows the location row, open for typing, and lights', await ev(
+  `[!!document.querySelector('#f-rows .frow[data-field="location"] input'),
+    document.querySelector('#f-rows .quick [data-field="location"]').classList.contains('on'),
+    document.querySelector('#f-rows .quick [data-field="location"]').getAttribute('aria-pressed')]`),
+  [true, true, 'true']);
+await showLine('participants');
+await rowX('participants');
 const rows0 = await ev(FIELD_ROWS);
 eq('five field rows, in canonical order, and no details row among them',
   rows0.map(r => r.field),
@@ -420,6 +436,20 @@ eq('and keeps what was typed', kept.text, 'Somewhere else');
 eq('still without writing it', await queueSize(), 0);
 await openRow('location');
 await typeIn('location', 'Conference room 3B');
+await rowX('location');
+
+// The pin only shows and hides the row: a hidden location is still the entry's location.
+await showLine('location');
+eq('the pin again hides the row and goes out', await ev(
+  `[!!document.querySelector('#f-rows .frow[data-field="location"]'),
+    document.querySelector('#f-rows .quick [data-field="location"]').classList.contains('on')]`),
+  [false, false]);
+eq('and the value stays in the draft, in the icon\'s label', await ev(
+  `document.querySelector('#f-rows .quick [data-field="location"]').getAttribute('aria-label')`),
+  'Location: Conference room 3B');
+await showLine('location');
+eq('shown again, it holds the value', await ev(
+  `document.querySelector('#f-rows .frow[data-field="location"] input').value`), 'Conference room 3B');
 await rowX('location');
 
 // Clicking a row's trashcan clears the field without opening it.
@@ -724,7 +754,8 @@ await click(0);                                   // task
 await sleep(300);
 const asTask = await ev(FLAGS);
 eq('a task row gains the stage, and only the stage', asTask.map(label),
-  ['All-day', 'Stage', 'Important', 'Category', 'Repeat', 'Alerts', 'Hide the field names']);
+  ['All-day', 'Stage', 'Important', 'Category', 'Repeat', 'Alerts', 'Location', 'Participants',
+    'Hide the field names']);
 eq('and reads 24h and !', await ev(words('#f-rows .quick')), ['24h', '!']);
 eq('the field rows do not reshuffle', (await ev(FIELD_ROWS)).map(r => r.field),
   ['group', 'recurrence', 'alerts', 'location', 'participants']);
@@ -778,12 +809,13 @@ const quick = await ev(`(() => {
       .map(b => Math.round(b.getBoundingClientRect().top))).size
   };
 })()`);
-eq('the row is the two flags, the stage and the three fields, then the chevron', quick.icons,
-  ['All-day', 'Stage', 'Important', 'Category', 'Repeat', 'Alerts', 'Show the field names']);
-eq('the three fields are the ones an icon can stand in for', quick.fields,
-  ['group', 'recurrence', 'alerts']);
-eq('and the rows left are the three it cannot, the body among them', quick.names,
-  ['title', 'when', 'location', 'participants']);
+eq('the row is the two flags, the stage, the five fields, then the chevron', quick.icons,
+  ['All-day', 'Stage', 'Important', 'Category', 'Repeat', 'Alerts', 'Location', 'Participants',
+    'Show the field names']);
+eq('the five fields: three an icon stands in for, two whose rows it shows', quick.fields,
+  ['group', 'recurrence', 'alerts', 'location', 'participants']);
+eq('and a new entry has no row for location or participants until asked', quick.names,
+  ['title', 'when']);
 eq('all on one line', quick.oneLine, 1);
 
 // Lit when the field holds something, plain when it does not: with the name gone, that is what
@@ -840,8 +872,7 @@ const named = await ev(`(() => ({
   quick: !!document.querySelector('#f-rows .quick')
 }))()`);
 eq('the chevron shows a line per icon, in the row\'s own order', named.rows,
-  ['title', 'when', 'chips', 'stage', 'group', 'recurrence', 'alerts', 'location',
-    'participants']);
+  ['title', 'when', 'chips', 'stage', 'group', 'recurrence', 'alerts']);
 eq('with all-day and important sharing the first', named.chips, ['All-day', 'Important']);
 eq('the stage line reads its stage as a word', named.stage, 'Todo');
 eq('and the icons are still there', named.quick, true);

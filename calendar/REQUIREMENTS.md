@@ -467,6 +467,12 @@ nothing else. A set row reads as a value; an unset one reads as an invitation.
 - a pin for **location**;
 - a person for **participants**.
 
+The last two rows are **shown only while their icon in the quick row is on**. That is display
+alone and is never written to the entry: a popup opens with the row of each one that is set
+showing, a tap on the pin or the person shows its row — open for typing — or hides it, and a
+hidden row keeps its value. A new entry so opens on its title, its when and its details, with no
+two empty lines between them that most entries never fill.
+
 The sixth, **details**, is not a row: it is the body, and it is drawn in full at the foot of the
 popup — described below. A markdown body is the one value that cannot be read on one line, so a
 row is the wrong shape for it, and putting it first in the canonical order pushes everything else
@@ -475,12 +481,12 @@ fields everywhere that order is a list of fields; it simply is not one of the ro
 
 **No editor writes to the repo.** The field popups write into the draft exactly as the inline
 rows do, so the old rule that a sub-popup never writes is not a carve-out any more: nothing
-below the top row's disk writes at all. **The body is the one field whose open shape still
-carries a line of its own** — a textarea cannot have its name and its buttons beside it — and
-that line is the same header the closed body already shows, so nothing moves there either. **That
-header is the only name it carries**: the open body is the textarea and nothing else. A label
-reading *Notes* under a header reading *Details* named the field twice, and a line explaining that
-the box held raw markdown said what the monospace face already says. The group manager behind
+below the top row's disk writes at all. **The body carries no header**, open or shut: the
+open body is the textarea, with its `x` and its trashcan in a column at its right, and the field's
+name lives only in the textarea's `aria-label` and in the muted *Details* an empty body shows. A
+header reading *Details* above a box that is obviously the details was a line the popup grew by
+for nothing, and a line explaining that the box held raw markdown said what the monospace face
+already says. The group manager behind
 *edit groups* is the one overlay here that does write, and it is not editing a field of an entry.
 
 **Picking a category takes it.** Tapping a group puts it in the draft and closes the popup —
@@ -557,17 +563,19 @@ live, directly beneath it.
 ### The quick row, and the chevron
 
 **One row of icons directly under the when, carrying everything small the entry holds**: `24h`,
-the stage, `!`, the category, the repetition and the alerts — six icons, no names, one line at
-320px. Six named rows are most of a phone screen, and the popup is opened to read an entry far
+the stage, `!`, the category, the repetition, the alerts, the location and the participants — no
+names, one line at 320px. Six named rows are most of a phone screen, and the popup is opened to read an entry far
 more often than to fill one in.
 
-Location, participants and details are **not** in it. A pin standing in for an address says only
-that there is one, which is what a row of icons is for and what those three are not; they are
-lines whether the chevron is open or shut.
+Details is **not** in it. The location and the participants are, but **not in place of their
+lines**: a pin standing in for an address says only that there is one. Their icons are switches
+that show and hide their lines, lit while the line is on show, whether the chevron is open or
+shut.
 
 **A tap on an icon is the tap on its row.** All-day and important flip where they stand, the
 stage cycles, and the category, the repetition and the alerts open exactly the popup their line
-opens — anchored under the icon that was tapped. So the chevron changes what is written down,
+opens — anchored under the icon that was tapped. The pin and the person are the exception, and
+show or hide their lines instead. So the chevron changes what is written down,
 never what anything does.
 
 **The chevron at the end of the row shows the names**, as lines beneath it, in the order the
@@ -626,12 +634,10 @@ and the whole text here are the difference between a glance and having opened th
 is the one thing the old preview existed for, so it is not spent on making the body look like the
 rows above it.
 
-It carries a small header of its own: the `lines` icon, and the trashcan at the right when there
-is a body to clear. **Clicking the body makes it active**, replacing the rendered text with the
-raw markdown in a textarea and putting the `x` in that same header beside the trashcan. A body
-is read far more often than it is written, which is the same argument the rows make, with more
-text behind it — and the body's header is the shape every open row takes, since a textarea is
-the clearest case for why the buttons do not sit under the editor.
+It carries **no header**: the trashcan stands at its top right when there is a body to clear.
+**Clicking the body makes it active**, replacing the rendered text with the raw markdown in a
+nine-line textarea, with the `x` above the trashcan at its top right. A body is read far more
+often than it is written, which is the same argument the rows make, with more text behind it.
 
 ### A new entry
 

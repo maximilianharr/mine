@@ -245,7 +245,7 @@ computed colour against the two tokens rather than from a screenshot. That the *
 category, repeat, alerts, location, participants in that canonical order on a task and on an
 event alike, with **details not among them** — it is the body at the foot, and a details row
 appearing in the list is the body having been flattened into one; that **every one of the five
-has a row whether it is set or not**; and that **setting one does not move its row** — the index
+has a row whether it is set or not** once the location and participants lines are shown; and that **setting one does not move its row** — the index
 of the row before and after filling it is the same — because a row that moves when it is filled
 loses the field as surely as a row that grows.
 
@@ -289,9 +289,10 @@ disk's. That the row sits **below** the when row, not above it — resolved from
 document order, since a row that merely looks right can still be the old one.
 
 **What the icons stand in for, and what they do not.** That the row carries all-day, the stage,
-important, the category, the repetition and the alerts **and no names**, and that location,
-participants and details are lines whether the chevron is open or shut — a pin standing in for an
-address says only that there is one. That a field icon is **lit when its field holds something**
+important, the category, the repetition, the alerts, the location and the participants **and no
+names**. That a new entry has **no location or participants line** until the pin or the person is
+tapped, that the tap shows the line open for typing and lights the icon, that a second tap hides
+it again and that the value **stays in the draft** while hidden — the switch is display only. That a field icon is **lit when its field holds something**
 and plain when it does not, its value being in the label alone — and that it lights **in its own
 field's colour**: the category's icon takes the background of the category it holds, read off
 the `--on` the popup hands the stylesheet, with the ball on it knocked out in something else, so
@@ -372,8 +373,7 @@ bail-out. That plain Enter in the same textarea closes the row and keeps the tex
 what one listener buys instead of five.
 
 **The open details row carries no name of its own.** That it holds **no `label` and no `small`**,
-no line about raw markdown and no second reading of *Notes*, the row's own `DETAILS` header being
-the one name it needs — and that the textarea carries `aria-label="Details"`, unseen, because a
+no line about raw markdown and no second reading of *Notes* — and that the textarea carries `aria-label="Details"`, unseen, because a
 screen reader has no header to read it against.
 
 **Discarding asks once, and only when there is something to lose.** That the `x` on a popup

@@ -39,6 +39,7 @@ let active = null;   // the row holding an inline input: { key }
 let popped = null;   // the key whose anchored popup is open
 let popAnchor = null;    // the selector of the icon or row it hangs off
 let justClosed = null;   // the key a dismissing tap just closed, so that tap cannot reopen it
+let shown = new Set();   // the line fields whose row is on show: display only, never written
 
 // ---- the fields behind the icons ------------------------------------------------------------
 
@@ -97,6 +98,7 @@ export function openEntry(occ) {
 function open(occ, scope, seed) {
   D = draft(occ, scope, seed);
   D.clean = snapshot(D);
+  shown = new Set(LINE_FIELDS.filter(k => FIELDS.find(f => f.k === k).set(D.v[k])));
   active = occ ? null : { key: 'title' };
   $('#popup').hidden = false;
   $('#f-msg').textContent = '';
@@ -220,14 +222,14 @@ $('#f-rows').addEventListener('keydown', e => {
 // and it is what makes closing a row keep what was typed without a save to press.
 
 // The title, the when, the icon row - and then, only when the chevron is open, a line per icon
-// naming what it holds. The location, the participants and the details are lines either way: a
-// pin standing in for an address says only that there is one, which is the thing a row of icons
-// is for and these three are not.
+// naming what it holds. The location and the participants are lines while their icon shows them,
+// and the details always: a pin standing in for an address says only that there is one, which is
+// the thing a row of icons is for and these three are not.
 function fillForm() {
   iconRow();
   const rows = [titleRow(), whenRow(), quickRow()];
   if (S.prefs.popupExpanded) rows.push(...namedRows());
-  rows.push(...fieldRows(LINE_FIELDS), bodyBlock());
+  rows.push(...fieldRows(LINE_FIELDS.filter(k => shown.has(k))), bodyBlock());
   $('#f-rows').replaceChildren(...rows);
 }
 
@@ -536,8 +538,8 @@ function clearBtn(f) {
 }
 
 // One row of icons under the when, and the whole of the popup's small print: all-day, the
-// stage, important, the category, the repetition and the alerts, with no names beside them.
-// Six icons are one line at 320px where six named rows are most of a screen, and the popup is
+// stage, important, the category, the repetition, the alerts, and the switches for the location
+// and participants lines, with no names beside them. The icons are one line at 320px where six named rows are most of a screen, and the popup is
 // opened far more often to read an entry than to fill one in.
 //
 // **A tap on an icon is the tap on its row.** The two toggles flip where they stand, the stage
@@ -548,7 +550,7 @@ function quickRow() {
   bar.append(allDayBtn());
   if (D.type === 'task') bar.append(stageBtn());
   bar.append(bangBtn());
-  for (const f of FIELDS.filter(f => ICON_FIELDS.includes(f.k)
+  for (const f of FIELDS.filter(f => (ICON_FIELDS.includes(f.k) || LINE_FIELDS.includes(f.k))
     && (f.k !== 'recurrence' || canRule()))) bar.append(quickBtn(f));
   bar.append(el('span', 'spacer'), expandBtn());
   return bar;
@@ -562,11 +564,16 @@ function quickRow() {
 // the category, the accent for every other field. The category is the one that says more again:
 // the ball on top is knocked out in whatever reads on that colour, so the icon carries the
 // category twice over and does not need a name beside it.
+//
+// The location and the participants are switches instead: lit while their row is on show, and a
+// tap shows the row, open for typing, or hides it. That is display only - a hidden row keeps its
+// value and the entry is saved with it.
 function quickBtn(f) {
   const v = readField(f);
   const set = f.set(v);
+  const line = LINE_FIELDS.includes(f.k);
   const b = iconBtn(f.ic, `${f.label}${set ? `: ${f.sum(v)}` : ''}`,
-    set || popped === f.k ? 'on' : '');
+    (line ? shown.has(f.k) : set || popped === f.k) ? 'on' : '');
   b.dataset.field = f.k;
   if (f.k === 'group' && D.v.group) {
     const c = colorOf(D.v.group);
@@ -575,8 +582,15 @@ function quickBtn(f) {
   } else {
     b.style.setProperty('--on', 'var(--link)');
   }
-  b.addEventListener('click', () => openField(f, 'quick'));
+  if (line) b.setAttribute('aria-pressed', String(shown.has(f.k)));
+  b.addEventListener('click', () => line ? toggleLine(f.k) : openField(f, 'quick'));
   return b;
+}
+
+function toggleLine(key) {
+  if (shown.delete(key)) return redraw();
+  shown.add(key);
+  openRow(key);
 }
 
 // The chevron: down for a row of icons, up for the lines. It is remembered per device, like the
@@ -689,36 +703,30 @@ function bodyBlock() {
   if (is('body')) return bodyRow(f);
   const wrap = el('div', 'vbody');
   wrap.dataset.field = 'body';
-  const head = el('div', 'ftitle');
-  head.append(icon('lines'), el('span', '', 'Details'), el('span', 'spacer'));
-  if (f.set(D.v.body)) head.append(clearBtn(f));
   const b = el('button', 'vbody-tap');
   b.type = 'button';
   b.setAttribute('aria-label', 'Details');
   b.addEventListener('click', () => openRow('body'));
   if (f.set(D.v.body)) b.append(render(D.v.body));
   else b.append(el('span', 'ftap unset', 'Details'));
-  wrap.append(head, b);
+  wrap.append(b);
+  if (f.set(D.v.body)) wrap.append(clearBtn(f));
   return wrap;
 }
 
-// The body is the one field whose open shape still carries a line of its own: its editor is a
-// textarea, so its name, trashcan and x cannot sit beside it. That line is the same header the
-// closed body already shows, so nothing moves here either.
+// The body carries no header, open or shut: the textarea takes the width, and its trashcan and
+// its x stand in a column at its right, the x on top in the same corner as the popup's own.
 function bodyRow(f) {
   const row = el('div', 'frow open vbody');
   row.dataset.field = 'body';
   const ed = f.ed(D.v.body);
   live(ed.node, () => writeField(f, ed.read()));
-  const head = el('div', 'ftitle');
-  head.append(icon(f.ic), el('span', '', f.label), el('span', 'spacer'));
-  if (f.set(D.v.body)) head.append(clearBtn(f));
   const x = iconBtn('x', 'Close this field');
   x.addEventListener('click', closeRow);
-  head.append(x);
-  const wrap = el('div', 'fedit');
-  wrap.append(ed.node);
-  row.append(head, wrap);
+  const side = el('div', 'vbody-side');
+  side.append(x);
+  if (f.set(D.v.body)) side.append(clearBtn(f));
+  row.append(ed.node, side);
   return row;
 }
 
@@ -1035,13 +1043,12 @@ function hhmm(text) {
   return h < 24 && min < 60 ? `${pad(h)}:${pad(min)}` : null;
 }
 
-// The bare textarea, with no name and no hint of its own: the row it opens in already carries a
-// header reading DETAILS beside the same icon, so a label under it named the field twice and a
-// line about raw markdown said what the monospace face says. The name lives on, unseen, for a
-// screen reader, which has no header to read the textarea against.
+// The bare textarea, with no name and no hint of its own: a box under the title and the when is
+// plainly the details, and a line about raw markdown said what the monospace face says. The name
+// lives on, unseen, for a screen reader.
 function bodyEditor(cur) {
   const t = el('textarea');
-  t.rows = 8;
+  t.rows = 9;
   t.spellcheck = false;
   t.className = 'body-in';
   t.setAttribute('aria-label', 'Details');

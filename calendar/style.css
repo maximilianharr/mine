@@ -470,16 +470,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* The stage's tick, on a rectangle of its colour as on the icon row. */
 .frow > .stagemark { color: var(--raise); border-radius: .25rem; }
 
-/* The body is the one field whose open shape still carries a line of its own, because a textarea
-   cannot have its name and its buttons beside it. */
-.fedit { display: block; }
-/* The name on the first line, the trashcan and the x at the right of it: the way out of a row
-   is in the same corner as the way out of the popup. */
-.ftitle { display: flex; align-items: center; gap: .4rem; margin-bottom: .2rem;
-  font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-  color: var(--muted); }
-.ftitle svg { flex: none; width: 1rem; height: 1rem; }
-.ftitle .spacer { flex: 1; }
+/* The body has no header: the text or the textarea takes the width, and its trashcan - and, open,
+   its x above it - stand at the top right, in the same corner as the way out of the popup. */
+.vbody, .frow.open.vbody { display: flex; align-items: flex-start; gap: .3rem; }
+.vbody .body-in { flex: 1; min-width: 0; margin-top: 0; }
+.vbody-side { display: flex; flex-direction: column; gap: .15rem; }
 /* The title row carries no icon, so it reads as the entry's name rather than as a field. */
 /* The when: two halves, each the way into the flow that sets it. They wrap rather than shrink,
    so a span whose two datings do not fit one line drops the end to a second, still at the right
