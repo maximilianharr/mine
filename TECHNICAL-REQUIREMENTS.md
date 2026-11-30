@@ -24,7 +24,7 @@ IndexedDB — that is the whole mechanism behind "enter the token once".
 /index.html /manifest.json /sw.js
 /style.css  the shared base      /home.css  the tile screen's own
 /shared/  apps.js  store.js  github.js  md.js  markdown.js  prefs.js
-          ui.js  sync.js  search.js  drag.js  vendor/
+          ui.js  sync.js  search.js  drag.js  local.js  vendor/
 /calendar/  index.html  app.js  data.js  ui.js  views.js  kanban.js  popup.js  settings.js
             style.css  icon.svg  sample/
 /notes/   index.html  app.js  data.js  style.css  icon.svg  sample/
@@ -290,6 +290,32 @@ Queued items carry `at`, the time they were queued, so a backlog can be told fro
 of every path it held, and drops the ETag — the next pull then restores exactly what GitHub
 holds. Forgetting the queue alone would leave unpushable text in the mirror filed under the blob
 SHA it was based on, which every later pull would compare as equal and skip forever.
+
+## Local mode
+
+`shared/local.js`. The config is `{ mode: 'local', dir, name }`, `dir` being the
+`FileSystemDirectoryHandle` from `showDirectoryPicker`, which IndexedDB stores as it is. The mirror
+and the queue are unchanged, so no app and no view knows which mode it is in: `pull()` and
+`drain()` in `github.js` hand over to `readFolder()` and `writeFolder()` when the mode is local, and
+everything above them — the lock, drain-before-pull, the sync record — is shared.
+
+- **A file's `oid` is the SHA-1 of its text**, standing where the blob SHA stands. A read walks
+  the folder, skipping every dot-folder (`.git` above all) and anything not `*.md`, and takes the
+  disk's text wherever its hash differs from the mirror's — the same diff a pull makes on blob
+  SHAs, with the same exception for paths still queued.
+- **A write checks every queued item against the disk before writing any**, as the GitHub drain
+  checks against the remote tree, and the same rules follow: base differs and text differs is a
+  `.conflict` copy, base differs and text matches is a receipt. Checked one at a time instead, a
+  path saved twice — both items carry one base — conflicts with its own first write. Then the
+  last op per path is written, creating folders as needed; a delete of a path not on disk is
+  nothing.
+- **Permission.** `queryPermission` on every read and write; `requestPermission` needs a user
+  gesture, so it runs only from a click on the sync line, which `createSync` arms with a
+  capturing listener when a sync fails for access — and which stops that click there, so an app
+  whose line opens the logs panel does not also open it.
+- **Wording.** `sync.js` holds the words for both modes in one table. GitHub mode keeps its own,
+  since they are what a failed push gets searched for by.
+- No network, so nothing to add to the CSP.
 
 ## Service worker
 

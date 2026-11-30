@@ -276,4 +276,117 @@ ok('the tree read is the checked commit\'s, not the branch\'s',
   partial.treeAsked?.startsWith('git/trees/t2'), partial.treeAsked);
 eq('two screens syncing at once take turns', partial.inFlight, 1);
 
+// ---- 9. local mode --------------------------------------------------------------------------
+// A folder on this computer stands where the repo does. The picker cannot be driven headless, so
+// the folder is one in the origin-private file system: a real FileSystemDirectoryHandle, already
+// granted, stored in the config exactly as the picker's would be.
+
+await wipe();
+await goto('/');
+eq('the setup screen offers a local folder where the browser has a picker',
+  await ev(`!document.querySelector('#local').hidden`), true);
+
+const local = await ev(`(async () => {
+  const { pull, drain, write, remove } = await import('/shared/github.js');
+  const { setConfig, allFiles, getFile } = await import('/shared/store.js');
+  const { createSync } = await import('/shared/sync.js');
+  const opfs = await navigator.storage.getDirectory();
+  await opfs.removeEntry('clone', { recursive: true }).catch(() => {});
+  const dir = await opfs.getDirectoryHandle('clone', { create: true });
+  const put = async (path, text) => {
+    let d = dir; const parts = path.split('/');
+    for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
+    const w = await (await d.getFileHandle(parts.at(-1), { create: true })).createWritable();
+    await w.write(text); await w.close();
+  };
+  const read = async path => {
+    let d = dir; const parts = path.split('/');
+    try {
+      for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p);
+      return await (await (await d.getFileHandle(parts.at(-1))).getFile()).text();
+    } catch { return null; }
+  };
+  const names = async sub => { const out = [];
+    for await (const k of (await dir.getDirectoryHandle(sub)).keys()) out.push(k); return out.sort(); };
+  await put('calendar/a.md', 'a1');
+  await put('notes/n.md', 'n1');
+  await put('.git/HEAD.md', 'not data');
+  await put('notes/readme.txt', 'not markdown');
+  await setConfig({ mode: 'local', dir, name: dir.name });
+  window.fetch = async () => { throw new Error('local mode went to the network'); };
+
+  const out = {};
+  out.first = await pull();
+  out.mirror = (await allFiles()).map(f => f.path).sort();
+  out.again = await pull();
+
+  await write('calendar/b.md', 'b1');
+  await remove('notes/n.md');
+  out.drained = await drain();
+  out.b = await read('calendar/b.md');
+  out.n = await read('notes/n.md');
+
+  // Saved twice before a write: both carry one base, and the second is no conflict with the first.
+  await write('calendar/a.md', 'a2');
+  await write('calendar/a.md', 'a3');
+  out.twice = await drain();
+  out.a = await read('calendar/a.md');
+
+  // A git pull on the command line, then a save made against the text from before it.
+  await put('calendar/b.md', 'b-from-git');
+  await write('calendar/b.md', '---\\ntitle: mine\\n---\\nb2');
+  out.conflict = await drain();
+  out.calendar = await names('calendar');
+  out.bMirror = (await getFile('calendar/b.md')).text;
+
+  await put('notes/m.md', 'from git');
+  out.pulled = await pull();
+
+  // The permission gone back to 'prompt': the line asks, and a click on it grants and syncs.
+  const proto = FileSystemDirectoryHandle.prototype, q = proto.queryPermission;
+  proto.queryPermission = async () => 'prompt';
+  proto.requestPermission = async () => { proto.queryPermission = q; return 'granted'; };
+  const line = document.createElement('button');
+  let opened = 0;
+  line.addEventListener('click', () => opened++);
+  const sync = createSync({ line, hint: ' — tap for details' });
+  await sync.refresh();
+  out.asking = line.textContent;
+  line.click();
+  await new Promise(r => setTimeout(r, 300));
+  out.granted = line.textContent;
+  out.opened = opened;
+  return out;
+})()`);
+eq('a first read mirrors the markdown in the folder, and nothing under a dot-folder',
+  local.mirror, ['calendar/a.md', 'notes/n.md']);
+eq('and reports what it read', local.first, { changed: 2, unchanged: false });
+eq('a second read with nothing changed changes nothing', local.again, { changed: 0, unchanged: true });
+eq('a save is written to the folder', local.b, 'b1');
+eq('and a delete removes the file', local.n, null);
+eq('a path saved twice is written once, with no conflict', local.twice, { committed: 1, conflicts: [] });
+eq('and the folder holds the last save', local.a, 'a3');
+eq('a save against text git has since replaced is a conflict', local.conflict.conflicts.length, 1);
+ok('kept beside the file as a .conflict copy',
+  local.calendar.some(n => /^b\.conflict-\d{8}\.md$/.test(n)), JSON.stringify(local.calendar));
+eq('and the file itself keeps what git brought', local.bMirror, 'b-from-git');
+eq('a file git brought in is read on the next refresh', local.pulled, { changed: 1, unchanged: false });
+eq('without access the line asks for it, and says nothing else', local.asking,
+  'folder access needed — click to allow');
+eq('a click on it grants and reads the folder', local.granted, 'in sync');
+eq('and does not open the logs panel as well', local.opened, 0);
+
+await goto('/');
+await ev(`document.querySelector('#to-settings').click()`);
+await sleep(300);
+const localSettings = await ev(`(() => ({
+  info: [...document.querySelectorAll('#settings-info dt')].map(d => d.textContent),
+  folder: document.querySelector('#settings-info dd').textContent,
+  pull: document.querySelector('#pull').textContent
+}))()`);
+eq('settings name the folder rather than a repo and a token', localSettings.info, ['Folder', 'Version']);
+eq('and say it is local', localSettings.folder, 'clone (local, no git)');
+eq('the pull button reads the folder', localSettings.pull, 'Read folder');
+await ev(`(async () => (await navigator.storage.getDirectory()).removeEntry('clone', { recursive: true }))()`);
+
 report('mine');

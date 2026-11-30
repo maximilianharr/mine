@@ -2,6 +2,7 @@ import { APPS } from './shared/apps.js';
 import { getConfig, setConfig, persist } from './shared/store.js';
 import { THEMES, DATE_FORMATS, loadPrefs, setPref, applyTheme } from './shared/prefs.js';
 import { testConnection } from './shared/github.js';
+import { supported, access } from './shared/local.js';
 import { createSync } from './shared/sync.js';
 import { el, row, choose } from './shared/ui.js';
 
@@ -35,6 +36,27 @@ $('#setup-form').addEventListener('submit', async e => {
   } finally {
     btn.disabled = false;
   }
+});
+
+// Local mode: the folder is the whole setup. Chrome offers "Allow on every visit" on the
+// permission prompt this click raises, after which no screen has to ask again.
+$('#local').hidden = !supported();
+
+$('#choose-folder').addEventListener('click', async () => {
+  const msg = $('#setup-msg');
+  msg.className = 'msg';
+  msg.textContent = '';
+  let dir;
+  try { dir = await showDirectoryPicker({ id: 'mine', mode: 'readwrite' }); }
+  catch { return; }                                   // the picker was dismissed
+  if (!await access(dir, true)) {
+    msg.textContent = 'Mine needs read and write access to that folder.';
+    msg.className = 'msg bad';
+    return;
+  }
+  await setConfig({ mode: 'local', dir, name: dir.name });
+  await persist();
+  await home();
 });
 
 // ---- home ----
@@ -76,7 +98,12 @@ $('#to-settings').addEventListener('click', async () => {
   const cfg = await getConfig();
   const version = await versionOf(navigator.serviceWorker?.controller);
   $('#pull-msg').textContent = '';
-  $('#settings-info').replaceChildren(...Object.entries({
+  const local = cfg.mode === 'local';
+  $('#pull').textContent = local ? 'Read folder' : 'Pull';
+  $('#settings-info').replaceChildren(...Object.entries(local ? {
+    Folder: `${cfg.name} (local, no git)`,
+    Version: version ?? 'unknown'
+  } : {
     Repo: `${cfg.owner}/${cfg.repo}`,
     Branch: cfg.branch,
     Token: `on this device only${cfg.expiresAt ? `, expires ${cfg.expiresAt}` : ''}`,

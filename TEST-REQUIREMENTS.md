@@ -128,6 +128,16 @@ good. That the tree is read **by the commit's tree SHA**, not the branch name. A
 requests in flight together**, which is the Web Lock and not the per-page chain. Each of the six
 goes red with the fixes in `shared/github.js` and `shared/sync.js` reverted.
 
+**Local mode**, against a folder in the origin-private file system — a real, already-granted
+`FileSystemDirectoryHandle`, since the picker cannot be driven headless — with `window.fetch`
+made to throw, so any request to GitHub fails the run. That the setup screen offers the folder;
+that a first read mirrors the markdown and nothing under a dot-folder or not ending `.md`, and a
+second read changes nothing; that a save and a delete reach the disk; that a path saved twice is
+written once with no conflict; that a save against text a `git pull` has since replaced is kept
+as a `.conflict` copy while the file keeps git's text; that a file git brought in is read on the
+next refresh; that with permission back at `prompt` the line asks for it, a click grants and
+reads, and that click does not also open the logs panel; and that settings name the folder.
+
 ### The calendar
 
 **Every view fits a phone.** Day, week, month, year and kanban, at 320 and 360 CSS px, in light

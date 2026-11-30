@@ -2,6 +2,7 @@ import { APPS } from './apps.js';
 import { getConfig, getKV, setKV, getFile, putFile, delFile, allFiles,
          enqueue, queued, dequeue } from './store.js';
 import { parse, serialize } from './md.js';
+import { readFolder, writeFolder } from './local.js';
 
 const API = 'https://api.github.com';
 
@@ -100,9 +101,12 @@ export async function testConnection(config) {
 // and never see its own files again. A per-folder pull would need a per-folder ETag, and the
 // request it saves is one conditional GET.
 
+// In local mode the folder is the remote, and these two are the only place that knows it.
+const local = async () => (await getConfig())?.mode === 'local';
+
 export async function pull() {
   try {
-    const r = await pullNow();
+    const r = await (await local() ? readFolder() : pullNow());
     if (!r.unchanged)
       await record('pull', 'ok', null, r.empty ? 'repo is empty' : `${r.changed} file(s) updated`);
     return r;
@@ -167,11 +171,14 @@ export async function remove(path) {
 
 export async function drain(message, retry = true) {
   try {
-    const r = await drainNow(message, retry);
+    const loc = await local();
+    const r = await (loc ? writeFolder() : drainNow(message, retry));
     if (r.committed || r.conflicts.length)
       await record('drain', r.conflicts.length ? 'conflict' : 'ok', null,
         r.conflicts.length
-          ? `${r.conflicts.length} change(s) kept beside the remote version as .conflict files`
+          ? `${r.conflicts.length} change(s) kept beside the ${loc ? "folder's" : 'remote'} `
+            + 'version as .conflict files'
+          : loc ? `${r.committed} change(s) written to the folder`
           : `${r.committed} change(s) committed as ${r.commit?.slice(0, 7)}`);
     return r;
   } catch (err) {

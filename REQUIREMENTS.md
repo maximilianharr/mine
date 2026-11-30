@@ -47,6 +47,25 @@ edited popup asks before discarding**. Your thumb and your patience are the same
 docking the header at the bottom in one, or ticking *don't ask again* in one, holds in all of
 them.
 
+## Local mode
+
+On a laptop, Mine can use a clone of the data repo instead of GitHub. The setup screen offers
+**Choose folder** under the GitHub form, in browsers that have a folder picker (Chrome, Edge);
+pick the root of the clone. Mine then reads and writes that folder and **never runs git**: you
+push and pull it from the command line.
+
+- Chrome asks for read and write access when the folder is chosen. Answer **Allow on every
+  visit** and it does not ask again. If access goes back to asking — after you revoke it — the
+  sync line says `folder access needed — click to allow`, and a click on it asks. Saves made
+  meanwhile wait in the queue as they would offline.
+- Changes made in the folder — a `git pull` — appear when the window next gains focus.
+- A save made against a file that has changed on disk since it was read is kept beside it as a
+  `.conflict` file, as against GitHub; the line says to resolve it in the clone and commit.
+- The sync line and logs say *writing* and *reading* rather than push and pull. Settings shows
+  the folder's name in place of repo, branch and token.
+- The mode is chosen per device at setup. To switch, **forget settings on this device** and set
+  up again.
+
 ## How Mine looks
 
 **Paper, not screen.** **Light** is cream paper and black ink, taken from Adobe Color's most

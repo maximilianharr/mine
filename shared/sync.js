@@ -14,8 +14,9 @@
 //   * A queue is drained first and the pull waits for it, and runs only if the drain got through.
 //     Whatever fails a drain - the token, the network - fails a pull too, and pulling over a
 //     dirty queue rewrites the mirror underneath the changes still in it.
-import { queuedCount, queued } from './store.js';
+import { queuedCount, queued, getConfig } from './store.js';
 import { drain, pull, lastSync, discardQueue } from './github.js';
+import { access, AccessError } from './local.js';
 import { el, row } from './ui.js';
 
 // `line` is the element that reports: a paragraph on the tile screen, a button on an app screen.
@@ -25,6 +26,25 @@ export function createSync({ line, onPulled = () => {}, hint = '' }) {
   const status = (text, bad) => {
     line.textContent = text;
     line.classList.toggle('bad', !!bad);
+  };
+
+  // Local mode says what it does - writing and reading a folder - rather than push and pull.
+  const W = (async () => words((await getConfig())?.mode === 'local'))();
+
+  // Chrome asks for folder access only from a click, so the line that says access is needed is
+  // the thing to click. It goes first and stops there: on an app screen the same click would
+  // otherwise open the logs panel too.
+  const grant = async e => {
+    e.stopImmediatePropagation();
+    line.removeEventListener('click', grant, true);
+    if (await access((await getConfig()).dir, true)) refresh();
+    else status(new AccessError().message, true);
+  };
+  const failed = (err, prefix = '') => {
+    if (err instanceof AccessError) {
+      status(err.message, true);
+      line.addEventListener('click', grant, true);
+    } else status(`${prefix}${err.message}${hint}`, true);
   };
 
   let chain = Promise.resolve();
@@ -40,34 +60,35 @@ export function createSync({ line, onPulled = () => {}, hint = '' }) {
   // already left - and the reason is also written to the record in github.js, so it is still
   // there after the reload that wipes this line.
   async function attempt(message) {
+    const w = await W;
     try {
       const r = await drain(message);
       if (r.conflicts?.length) {
-        status(`${r.conflicts.length} change(s) kept beside the remote version as `
-          + `.conflict files — review them`, true);
+        status(`${r.conflicts.length} change(s) ${w.conflicts}`, true);
         return false;
       }
       await showQueue();
       return true;
     } catch (err) {
-      status(`not pushed: ${err.message}${hint}`, true);
+      failed(err, `${w.notPushed}: `);
       return false;
     }
   }
 
   // Every write reaches the local mirror first, so the view is already right and the push can
   // run behind it.
-  const push = message => serial(async () => { status('pushing…'); await attempt(message); });
+  const push = message => serial(async () => { status((await W).pushing); await attempt(message); });
 
   // On open and on focus. A queue is retried unconditionally: a queue nothing ever retries is a
   // queue that never empties, which is how a browser ends up reporting a count it can neither
   // explain nor clear.
   const refresh = () => serial(async () => {
+    const w = await W;
     if (await queuedCount()) {
-      status('pushing…');
+      status(w.pushing);
       if (!await attempt()) return;          // it already said why, and where to look
     }
-    status('checking…');
+    status(w.checking);
     try {
       const r = await pull();                // whole repo: the mirror and the ETag are shared
       if (!r.unchanged) await onPulled(r);
@@ -75,12 +96,29 @@ export function createSync({ line, onPulled = () => {}, hint = '' }) {
         : r.unchanged ? 'in sync'
         : `in sync — ${r.changed} file(s) updated`);
     } catch (err) {
-      status(`${err.message}${hint}`, true);
+      failed(err);
     }
   });
 
   return { status, push, refresh };
 }
+
+// Every word in this file that is about git. GitHub mode keeps its own: they are what a failed
+// push is searched for by.
+const words = local => local ? {
+  pushing: 'writing…', checking: 'reading folder…', notPushed: 'not written',
+  conflicts: "kept beside the folder's version as .conflict files — resolve them in the clone "
+    + 'and commit',
+  push: 'write', pull: 'read', now: 'write now',
+  discard: n => `Discard ${n} queued change(s)? They are not in the folder and will be lost. `
+    + 'The folder itself is untouched.'
+} : {
+  pushing: 'pushing…', checking: 'checking…', notPushed: 'not pushed',
+  conflicts: 'kept beside the remote version as .conflict files — review them',
+  push: 'push', pull: 'pull', now: 'push now',
+  discard: n => `Discard ${n} queued change(s)? They are not in GitHub and will be lost. `
+    + 'The repo itself is untouched.'
+};
 
 // ---- the logs ------------------------------------------------------------------------------
 // What the last sync attempt did, what is still waiting, and the two ways out: push it again, or
@@ -95,14 +133,15 @@ export async function renderLogs(body, sync) {
   const items = await queued();
   const last = await lastSync();
   const again = () => renderLogs(body, sync);
+  const w = words((await getConfig())?.mode === 'local');
 
   const kids = [row(items.length ? `${items.length} change(s) pending` : 'in sync',
-    actions(items.length, sync, again))];
+    actions(items.length, sync, again, w))];
 
   kids.push(el('h3', 'lhead', 'last attempt'));
   if (!last) kids.push(el('p', 'lnote', 'Nothing recorded on this device yet.'));
   else {
-    kids.push(el('p', `lline${last.outcome === 'ok' ? '' : ' bad'}`, headline(last)));
+    kids.push(el('p', `lline${last.outcome === 'ok' ? '' : ' bad'}`, headline(last, w)));
     if (last.detail) kids.push(el('p', 'lnote', last.detail));
     kids.push(el('p', 'lnote', seen(last)));
   }
@@ -120,10 +159,10 @@ export async function renderLogs(body, sync) {
   body.replaceChildren(...kids);
 }
 
-function actions(n, sync, again) {
+function actions(n, sync, again, w) {
   const v = el('div', 'sval end');
 
-  const now = el('button', 'link', 'push now');
+  const now = el('button', 'link', w.now);
   now.type = 'button';
   now.disabled = !n;
   now.addEventListener('click', async () => { await sync.refresh(); again(); });
@@ -135,8 +174,7 @@ function actions(n, sync, again) {
   drop.type = 'button';
   drop.disabled = !n;
   drop.addEventListener('click', async () => {
-    if (!confirm(`Discard ${n} queued change(s)? They are not in GitHub and will be lost. `
-      + `The repo itself is untouched.`)) return;
+    if (!confirm(w.discard(n))) return;
     await discardQueue();
     await again();
     await sync.refresh();                // restores the discarded paths from the remote
@@ -147,13 +185,12 @@ function actions(n, sync, again) {
   return v;
 }
 
-const what = l => (l.op === 'drain' ? 'push' : 'pull');
-
-function headline(l) {
-  if (l.outcome === 'ok') return `${what(l)} succeeded`;
-  if (l.outcome === 'conflict') return `${what(l)} finished with conflicts`;
+function headline(l, w) {
+  const what = l.op === 'drain' ? w.push : w.pull;
+  if (l.outcome === 'ok') return `${what} succeeded`;
+  if (l.outcome === 'conflict') return `${what} finished with conflicts`;
   if (l.outcome === 'discarded') return 'queue discarded';
-  return `${what(l)} failed${l.status ? ` — HTTP ${l.status}` : ''}`;
+  return `${what} failed${l.status ? ` — HTTP ${l.status}` : ''}`;
 }
 
 const stamp = t => new Date(t).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });

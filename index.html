@@ -27,6 +27,11 @@
     <label>Token expires <input name="expiresAt" type="date"></label>
     <button type="submit">Connect</button>
   </form>
+  <div id="local" hidden>
+    <p class="lede">Or use a clone of the data repo on this computer. Mine reads and writes the
+      folder and never runs git: you push and pull it yourself.</p>
+    <button id="choose-folder" type="button">Choose folder</button>
+  </div>
   <p class="msg" id="setup-msg"></p>
 </section>
 
