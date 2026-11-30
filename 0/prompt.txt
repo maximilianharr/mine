@@ -1,0 +1,25 @@
+<pasted_content id="1335">
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess.
+```
+A) Adding of task/event items
+In the calendar/kanban view, below the div.topbar add a text field with a "+" button on the right to add a new entry.
+The user can type something and upon pressing the "+" or enter the task/event popup upens with the title the user just typed. The date is set to the current date/sprint. This field/button is as wide as the stages columns (1 for mobile and all 3 for desktop). Remove the '+' sign at each stage then. For Desktop always set stage to 'todo', for mobile set it to the stage that is currently viewed.
+B) Filtering for task/event items
+- Add filter for type tasks/events in the filter
+C) Quick completing tasks
+- in browser view add rectangle at right of row for marking a task complete. checking moves to stage 'done' unchecking to 'doing'
+D) Make month view not browsable
+- month view in browser shall also fit vertically and not scroll
+E) Style of main window icon preview
+- make icon preview in mine main white for dark mode\
+F) Search title as well in markdown search
+G) Quick filter for notes
+- on the left add tag list that user can click to only show these tags. Only show in desktop. For mobile the filter must be used for this.
+H) Add pin icon to top right of note preview as well to pin them to the top
+I) Make the notes filter similar to calendar filter, add row "tags" and by clicking tags the tags list shows
+```
+</pasted_content id="1335">
+
+---
+
+commit the changes, then implement. At the end, commit and push so that I can review.
