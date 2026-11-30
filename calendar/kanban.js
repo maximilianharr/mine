@@ -31,7 +31,7 @@ export function renderKanban(host) {
     const cards = tasks.filter(o => o.stage === stage).sort(byImportance);
     const col = el('div', 'kcol');
     col.dataset.stage = stage;
-    const head = columnHead(stage, range.start, vert);
+    const head = columnHead(stage, vert);
     const body = el('div', 'kcards');
     if (!cards.length) body.append(el('p', 'day-empty', 'Nothing here.'));
     for (const o of cards) body.append(card(o));
@@ -41,15 +41,36 @@ export function renderKanban(host) {
 
   // `one` is the strip shifted by whole column widths, which only horizontal on a phone is.
   host.className = `view vK${phone() && !vert ? ' one' : ''}`;
-  host.replaceChildren(board);
+  host.replaceChildren(addField(range.start, vert), board);
   wire(board, vert);
 }
 
-// A column header carries its state, in that state's colour, and a `+` that creates a task in
-// that stage - the pane has no `+`, so this is the board's only way to make one. There is no
-// colour dot and no card count: the dot said what the coloured name says, and a count is a
-// number nobody acts on. On a phone the header is also how you page between the three columns.
-function columnHead(stage, sprintStart, vert) {
+// The board's one way to make a task: a title typed above the stages, then `+` or Enter opens
+// the popup on it, on the first day of the sprint shown. The stage is `todo`, except on a phone's
+// horizontal board, where it is the column on screen - the one the card is then seen landing in.
+function addField(sprintStart, vert) {
+  const row = el('form', 'kaddrow');
+  const input = el('input', 'kaddin');
+  input.type = 'text';
+  input.placeholder = 'New task';
+  input.setAttribute('aria-label', 'New task title');
+  const add = iconBtn('plus', 'Add a task', 'kadd');
+  add.type = 'submit';
+  row.append(input, add);
+  row.addEventListener('submit', e => {
+    e.preventDefault();
+    const stage = phone() && !vert ? STAGES[S.view.col] : 'todo';
+    const title = input.value.trim();
+    input.value = '';
+    openNew({ dayKey: sprintStart, type: 'task', stage, allDay: true, title });
+  });
+  return row;
+}
+
+// A column header carries its state, in that state's colour. There is no colour dot and no card
+// count: the dot said what the coloured name says, and a count is a number nobody acts on. On a
+// phone the header is also how you page between the three columns.
+function columnHead(stage, vert) {
   const head = el('div', 'khead');
   const mid = el('div', 'kmid');
 
@@ -64,11 +85,7 @@ function columnHead(stage, sprintStart, vert) {
   mid.append(name);
   if (pages) mid.append(pager(1));
 
-  const add = iconBtn('plus', `Add a task to ${stage}`, 'kadd');
-  add.addEventListener('click', () =>
-    openNew({ dayKey: sprintStart, type: 'task', stage, allDay: true }));
-  // On a phone the pager fills the header, so the left track that balances the `+` is dropped.
-  head.append(el('span', 'kpad'), mid, add);
+  head.append(mid);
   return head;
 }
 

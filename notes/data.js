@@ -78,6 +78,18 @@ export function noteFile(note, { title, tags, pinned, body }, now = nowStamp()) 
   };
 }
 
+// A card's pin: `pinned` set or removed and nothing else changed, `updated` included - a pin is
+// not an edit of the note. Pure, like noteFile.
+export function pinFile(note, pinned) {
+  const { pinned: _p, ...rest } = note.data;
+  return { path: note.path, text: serialize({ ...rest, ...(pinned ? { pinned: true } : {}) }, note.body) };
+}
+
+export async function pinNote(note, pinned) {
+  const f = pinFile(note, pinned);
+  await write(f.path, f.text);
+}
+
 // These touch the local mirror and the queue only; the push runs behind them.
 export async function saveNote(note, draft) {
   const f = noteFile(note, draft);

@@ -99,11 +99,28 @@ function stageRows() {
   });
 }
 
+function typeRows() {
+  return [['task', 'Task'], ['event', 'Event']].map(([type, label]) => {
+    const lab = el('label', 'glab typ');
+    const box = el('input');
+    box.type = 'checkbox';
+    box.checked = !S.hiddenTypes.has(type);
+    box.addEventListener('change', async () => {
+      if (box.checked) S.hiddenTypes.delete(type); else S.hiddenTypes.add(type);
+      await setKV('calendar.hiddenTypes', [...S.hiddenTypes]);
+      S.render();
+    });
+    lab.append(box, el('span', '', label));
+    return lab;
+  });
+}
+
 const LISTS = {
   group: { ic: 'ball', title: 'Category', rows: groupRows, hidden: () => S.hidden },
-  stage: { ic: 'tick', title: 'Stage', rows: stageRows, hidden: () => S.hiddenStages }
+  stage: { ic: 'tick', title: 'Stage', rows: stageRows, hidden: () => S.hiddenStages },
+  type: { ic: 'check', title: 'Type', rows: typeRows, hidden: () => S.hiddenTypes }
 };
-let shown = 'group';   // which of the two #filter-sub holds
+let shown = 'group';   // which of the lists #filter-sub holds
 
 function renderList() {
   $('#filter-sub-title').textContent = LISTS[shown].title;
@@ -136,7 +153,10 @@ export function renderFilter() {
   // ones out of it is as much a thing to want as a board of them, and importance is on an event
   // now. All of it is remembered per device - a filter that empties a month is one you want to
   // find still on after a reload, and the filter button's count says it is.
-  const kids = [...Object.keys(LISTS).map(listBtn), el('div', 'fsep')];
+  // The board holds tasks alone, so it has no Type row.
+  const lists = Object.keys(LISTS).filter(k => k !== 'type' || S.view.mode !== 'K');
+  if (!lists.includes(shown)) shown = 'group';
+  const kids = [...lists.map(listBtn), el('div', 'fsep')];
 
   const imp = el('label', 'glab imp');
   const impBox = el('input');
@@ -165,11 +185,13 @@ export function renderFilter() {
 
 // A filter that is on says so on the filter's own button, which otherwise looks the same
 // whatever it is doing. The count is **one per kind of narrowing** - the
-// groups, the stages, importance, the assignee - rather than one per switched-off thing: a repo
-// with twenty groups and fifteen hidden would read 16, which is a true number nobody can act
-// on, where 4 says there are four things to look at in the one place that lists them.
+// groups, the stages, the type, importance, the assignee - rather than one per switched-off
+// thing: a repo with twenty groups and fifteen hidden would read 16, which is a true number
+// nobody can act on, where 4 says there are four things to look at in the one place that lists
+// them. The type is not counted on the board, which neither shows its row nor applies it.
 export function filterCount() {
   return (S.hidden.size ? 1 : 0) + (S.hiddenStages.size ? 1 : 0)
+    + (S.hiddenTypes.size && S.view.mode !== 'K' ? 1 : 0)
     + (S.kfilter.importantOnly ? 1 : 0) + (S.kfilter.assignee ? 1 : 0);
 }
 

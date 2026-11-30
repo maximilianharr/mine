@@ -1047,10 +1047,10 @@ ok('and hangs off its button rather than being centred', await ev(
     const p = document.querySelector('#filter-pop').getBoundingClientRect();
     return p.top > b.bottom && p.top < b.bottom + 20; })()`), 'the filter is not under the button');
 // The two lists are behind a row each, so the dropdown stays short however many groups there are.
-eq('the filter itself holds two rows and important only, no list', await ev(
+eq('the filter itself holds three rows and important only, no list', await ev(
   `[[...document.querySelectorAll('#filter-body .mrow')].map(b => b.textContent),
-    document.querySelectorAll('#filter-body .glab.grp, #filter-body .glab.stg').length]`),
-  [['Category', 'Stage'], 0]);
+    document.querySelectorAll('#filter-body .glab.grp, #filter-body .glab.stg, #filter-body .glab.typ').length]`),
+  [['Category', 'Stage', 'Type'], 0]);
 const listIcon = key => ev(`document.querySelector('#filter-body [data-list="${key}"]').click()`);
 await listIcon('group');
 await sleep(250);
@@ -1067,7 +1067,7 @@ const ticks = await ev(
 eq('unticking one leaves the rest on', [ticks[0], ticks.slice(1).every(Boolean)], [false, true]);
 eq('and lights its icon', await ev(
   `[...document.querySelectorAll('#filter-body .mrow')].map(b => b.classList.contains('on'))`),
-  [true, false]);
+  [true, false, false]);
 await ev(`document.querySelectorAll('#filter-sub .glab.grp input')[0].click()`);
 await sleep(500);
 await ev(`document.querySelector('#filter-sub-close').click()`);
@@ -1422,6 +1422,32 @@ await tick('important only');
 await tick('Done');
 eq('switching them back off clears the count', await countOn(), '');
 eq('and puts everything back', (await titles()).length, all.length);
+
+// The type: a calendar view's own, since the board holds tasks alone.
+await ev(`document.querySelector('#filter-body [data-list="type"]').click()`);
+await sleep(250);
+await tick('Event');
+const noEvents = await titles();
+ok('unticking Event hides every event from the month',
+  !noEvents.includes('Dentist') && !noEvents.includes('Sprint planning'), JSON.stringify(noEvents));
+ok('and leaves the tasks', noEvents.includes('Deploy the release'), JSON.stringify(noEvents));
+eq('and counts as one filter', await countOn(), '1');
+await tick('Event');
+await tick('Task');
+const noTasks = await titles();
+ok('unticking Task does the reverse',
+  noTasks.includes('Dentist') && !noTasks.includes('Deploy the release'), JSON.stringify(noTasks));
+await tick('Task');
+eq('and both back on puts everything back', (await titles()).length, all.length);
+await ev(`document.querySelector('#scrim').click()`);
+await sleep(250);
+await open('K');
+await menu('filter');
+eq('the board has no Type row', await ev(
+  `[...document.querySelectorAll('#filter-body .mrow')].map(b => b.textContent)`), ['Category', 'Stage']);
+await ev(`document.querySelector('#scrim').click()`);
+await sleep(250);
+await open('M');
 await ev(`document.querySelector('#scrim').click()`);
 await sleep(250);
 
@@ -1481,8 +1507,48 @@ ok('it hangs from the top of the screen', await ev(`(() => {
 
 // ---- 5. the month cell and the year view -------------------------------------------------------
 
-eq('a month line carries no done-rectangle',
-  await ev(`document.querySelectorAll('.grid .eline .tick').length`), 0);
+ok('a month task line carries the done square on a desktop',
+  await ev(`document.querySelectorAll('.grid .eline .tick').length`) > 0, 'no square in the month');
+// The square: square, an outline until done and a checkmark once it is, never filled solid.
+// Unticking a done task moves it to doing, read back from its file.
+const fileWith = title => ev(`(async () => {
+  const all = await new Promise(r => {
+    const q = indexedDB.open('mine', 1);
+    q.onsuccess = () => {
+      const t = q.result.transaction('files', 'readonly').objectStore('files').getAll();
+      t.onsuccess = () => r(t.result);
+    };
+  });
+  const f = all.find(f => (f.text || '').includes(${JSON.stringify(title)}));
+  return f ? f.text : 'gone';
+})()`);
+const lineOf = title => `[...document.querySelectorAll('.grid .eline')]
+  .find(l => l.textContent.includes(${JSON.stringify(title)}))`;
+const square = title => ev(`(() => {
+  const t = ${lineOf(title)}.querySelector('.tick'), r = t.getBoundingClientRect();
+  return { square: Math.abs(r.width - r.height) < 0.5, check: !!t.querySelector('svg'),
+    fill: getComputedStyle(t).backgroundColor };
+})()`);
+const shop = await square('Weekly shop'), deploy = await square('Deploy the release');
+eq('the done square is square', [shop.square, deploy.square], [true, true]);
+eq('with a checkmark once done and none before', [shop.check, deploy.check], [true, false]);
+eq('and no solid fill either way', [shop.fill, deploy.fill], ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
+const clickSquare = async title => {
+  await ev(`${lineOf(title)}.querySelector('.tick').click()`);
+  await sleep(700);
+};
+await clickSquare('Weekly shop');
+const undone = await fileWith('Weekly shop');
+ok('unticking a done task moves it to doing', /\nstage: doing\n/.test(undone), undone);
+eq('and opens no popup', await ev(`document.querySelector('#popup').hidden`), true);
+await clickSquare('Weekly shop');
+const redone = await fileWith('Weekly shop');
+ok('ticking it moves it to done', /\nstage: done\n/.test(redone), redone);
+await viewport(320);
+await open();
+eq('a phone month carries no square', await ev(`document.querySelectorAll('.grid .eline .tick').length`), 0);
+await viewport(900);
+await open();
 eq('a month title is clipped, not ellipsised',
   await ev(`getComputedStyle(document.querySelector('.grid .eline .what')).textOverflow`), 'clip');
 eq('and the line stays inside its cell', await ev(`[...document.querySelectorAll('.grid .eline')]
@@ -1522,6 +1588,17 @@ const fill = await ev(`(() => {
 })()`);
 ok('the month fills the window', fill.gap <= 4, `${fill.gap}px short of the window`);
 ok('and the page does not scroll', fill.over <= 0, `scrolls by ${fill.over}px`);
+// A short window is where it failed: four lines a cell no longer fit a row's share of 600px, the
+// grid grew to hold them, and the sync line went below the fold. The line must be showing.
+await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 600, deviceScaleFactor: 1, mobile: false });
+await open();
+const short = await ev(`({ over: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+  sync: document.querySelector('#sync').textContent.trim().length > 0,
+  syncIn: document.querySelector('#sync').getBoundingClientRect().bottom <= innerHeight + 1 })`);
+ok('a 600px-tall window does not scroll either, sync line showing', short.over <= 0 && short.sync && short.syncIn,
+  JSON.stringify(short));
+await viewport(900);
+await open();
 // The rows got taller, the cap did not change. The fullest cell has to hold more than a phone
 // shows for the pair below to mean anything, which is what the fixture's busy day is for.
 ok('a desktop cell still caps at four lines', fill.lines > 2 && fill.lines <= 4,
@@ -1751,15 +1828,15 @@ const pager = await ev(`(() => {
   const navs = [...head.querySelectorAll('.knav')];
   const boxes = navs.map(n => n.getBoundingClientRect());
   const hr = head.getBoundingClientRect();
-  const add = head.querySelector('.kadd').getBoundingClientRect();
   return { w: boxes.map(b => Math.round(b.width)),
     left: Math.round(Math.min(...boxes.map(b => b.left)) - hr.left),
-    gap: Math.round(add.left - Math.max(...boxes.map(b => b.right))),
+    gap: Math.round(hr.right - Math.max(...boxes.map(b => b.right))),
     bg: navs.map(n => getComputedStyle(n).backgroundColor) };
 })()`);
 eq('its two arrows are equal in width', pager.w[0], pager.w[1]);
-ok('and fill the header up to the +', pager.left <= 2 && pager.gap <= 10,
-  `${pager.left}px in from the left, ${pager.gap}px short of the +`);
+ok('and fill the header', pager.left <= 2 && pager.gap <= 2,
+  `${pager.left}px in from the left, ${pager.gap}px short of the right`);
+eq('which carries no +', await ev(`document.querySelectorAll('.khead .kadd, .khead [aria-label^="Add"]').length`), 0);
 eq('the disabled one carries no background', pager.bg[0], 'rgba(0, 0, 0, 0)');
 ok('and the one that works does', pager.bg[1] !== 'rgba(0, 0, 0, 0)', pager.bg[1]);
 
@@ -1792,15 +1869,25 @@ eq('also in the same place', [atDone.left, atDone.right], [atTodo.left, atTodo.r
 eq('the pager is disabled at done', await ev(`[...document.querySelectorAll('.knav')]
   .filter(b => b.getAttribute('aria-label') === 'Next column')[0].disabled`), true);
 
-await ev(`document.querySelector('.khead .kadd').click()`);
-await sleep(450);
-eq('a column + opens a new task in that stage', await ev(`(() => {
+// The add field: on a phone's one-column board the task lands in the column on screen.
+await page('Previous');
+await sleep(400);
+await ev(`document.querySelector('.kaddin').value = 'Call the plumber'`);
+await pressEnter('.kaddin');
+eq('Enter in the add field opens a new task titled with it, in the stage on screen', await ev(`(() => {
   if (document.querySelector('#popup').hidden) return 'no popup';
   const l = [...document.querySelectorAll('#f-rows .quick .ib')].map(b => b.getAttribute('aria-label'));
-  return l.find(x => /^Stage/.test(x)) || 'no stage';
-})()`), 'Stage: todo');
-await ev(`document.querySelector('#f-icons [aria-label="Close"]').click()`);
-await sleep(250);
+  return [document.querySelector('#f-rows .title-in')?.value, l.find(x => /^Stage/.test(x)) || 'no stage'];
+})()`), ['Call the plumber', 'Stage: doing']);
+eq('and the field is empty again', await ev(`document.querySelector('.kaddin').value`), '');
+await closeForm();
+const fieldFit = await ev(`(() => {
+  const f = document.querySelector('.kaddrow').getBoundingClientRect();
+  const c = [...document.querySelectorAll('.kcol')].find(c => c.dataset.stage === 'doing').getBoundingClientRect();
+  return { above: f.bottom <= c.top + 1, left: Math.round(f.left + 8 - c.left), right: Math.round(c.right - f.right + 8) };
+})()`);
+ok('it sits above the one column, as wide as it', fieldFit.above && Math.abs(fieldFit.left) <= 2
+  && Math.abs(fieldFit.right) <= 2, JSON.stringify(fieldFit));
 
 ok('a phone card keeps its move arrows',
   await ev(`document.querySelectorAll('.kcard [aria-label$="stage"]').length`) > 0,
@@ -1862,6 +1949,7 @@ const stacked = await ev(`(() => {
     full: cols.every(r => Math.round(board.width - r.width) <= 24),
     pagers: document.querySelectorAll('.khead .knav').length,
     adds: document.querySelectorAll('.khead .kadd').length,
+    field: !!document.querySelector('.kaddrow'),
     cardArrows: document.querySelectorAll('.kcard [aria-label$="stage"]').length,
     over: document.documentElement.scrollWidth - document.documentElement.clientWidth
   };
@@ -1870,7 +1958,13 @@ eq('stacked, all three stages are on screen', stacked.cols, 3);
 ok('one under the other', stacked.stacked, 'the stages are not stacked');
 ok('each as wide as the board', stacked.full, 'a stacked stage is not full width');
 eq('with no pager in any header', stacked.pagers, 0);
-eq('and each header keeping its +', stacked.adds, 3);
+eq('and no header carrying a +', stacked.adds, 0);
+ok('the add field is there', stacked.field, 'no add field when stacked');
+await ev(`document.querySelector('.kaddin').value = 'Stacked'`);
+await pressEnter('.kaddin');
+eq('and opens its task in todo', await ev(`[...document.querySelectorAll('#f-rows .quick .ib')]
+  .map(b => b.getAttribute('aria-label')).find(x => /^Stage/.test(x))`), 'Stage: todo');
+await closeForm();
 ok('a phone card keeps its own arrows', stacked.cardArrows > 0, 'no card arrows when stacked');
 eq('and the board does not extend sideways at 320px', stacked.over, 0);
 
@@ -1898,7 +1992,62 @@ const capped = await ev(`(() => {
 })()`);
 ok('a stacked board is capped and centred too', capped.board <= 78 * 16 + 2 &&
   Math.abs(capped.left - capped.right) <= 2, JSON.stringify(capped));
+await ev(`document.querySelector('.kaddin').value = 'Stacked'`);
+await pressEnter('.kaddin');
+eq('stacked on a desktop the add field opens todo too', await ev(`[...document.querySelectorAll('#f-rows .quick .ib')]
+  .map(b => b.getAttribute('aria-label')).find(x => /^Stage/.test(x))`), 'Stage: todo');
+await closeForm();
 await orient('horizontal');
+
+// The add field on a desktop: above all three stages and as wide as them; `+` opens a new task
+// with the typed title, in todo, on the first day of the sprint picked - a later one here.
+const deskField = await ev(`(() => {
+  const f = document.querySelector('.kaddrow').getBoundingClientRect();
+  const cols = [...document.querySelectorAll('.kcol')].map(c => c.getBoundingClientRect());
+  return { above: cols.every(c => f.bottom <= c.top + 1),
+    left: Math.round(f.left + 8 - cols[0].left), right: Math.round(cols[2].right - f.right + 8) };
+})()`);
+ok('a desktop add field spans the three stages', deskField.above && Math.abs(deskField.left) <= 2
+  && Math.abs(deskField.right) <= 2, JSON.stringify(deskField));
+await ev(`document.querySelector('#next').click()`);
+await sleep(400);
+const queued = await queueSize();
+await ev(`document.querySelector('.kaddin').value = 'Next sprint'`);
+await ev(`document.querySelector('.kadd').click()`);
+await sleep(400);
+const nextStart = (() => {
+  const t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), 1 + 35);
+  const p = n => String(n).padStart(2, '0'), yy = p(d.getFullYear() % 100);
+  return [`${p(d.getDate())}.${p(d.getMonth() + 1)}.${yy}`, `${p(d.getMonth() + 1)}/${p(d.getDate())}/${yy}`];
+})();
+const deskNew = await ev(`(() => {
+  const l = [...document.querySelectorAll('#f-rows .quick .ib')].map(b => b.getAttribute('aria-label'));
+  return { title: document.querySelector('#f-rows .title-in')?.value,
+    stage: l.find(x => /^Stage/.test(x)),
+    when: document.querySelector('#f-rows [data-field="when"]').textContent };
+})()`);
+eq('+ opens a new task titled with the field, in todo', [deskNew.title, deskNew.stage],
+  ['Next sprint', 'Stage: todo']);
+ok('on the first day of the sprint picked', nextStart.some(d => deskNew.when.includes(d)),
+  `${deskNew.when} is not ${nextStart.join(' or ')}`);
+await closeForm();
+eq('closing it unsaved writes nothing', await queueSize(), queued);
+await ev(`document.querySelector('.kadd').click()`);
+await sleep(400);
+eq('with nothing typed it opens an empty new task', await ev(
+  `[!document.querySelector('#popup').hidden, document.querySelector('#f-rows .title-in')?.value]`), [true, '']);
+await closeForm();
+await ev(`document.querySelector('#prev').click()`);
+await sleep(400);
+// Docking is a class on body, which is all a drop sets; the stylesheet does the rest.
+ok('docked at the bottom, the add field still sits directly above the stages', await ev(`(() => {
+  document.body.classList.add('dock-bottom');
+  const f = document.querySelector('.kaddrow').getBoundingClientRect();
+  const c = document.querySelector('.kcol').getBoundingClientRect();
+  const pane = document.querySelector('.topbar').getBoundingClientRect();
+  document.body.classList.remove('dock-bottom');
+  return pane.top > c.top && f.bottom <= c.top + 1 && c.top - f.bottom < 24;
+})()`), 'the field moved away from the stages');
 
 // ---- 6b. dragging a card ----------------------------------------------------------------------
 // On every device. A finger holds a card still to lift it; on a phone's one-column board the

@@ -365,6 +365,7 @@ if (!await getConfig()) {
   setZone(S.prefs.timeZone);
   S.hidden = new Set(await getKV('calendar.hiddenGroups') || []);
   S.hiddenStages = new Set(await getKV('calendar.hiddenStages') || []);
+  S.hiddenTypes = new Set(await getKV('calendar.hiddenTypes') || []);
   S.kfilter.importantOnly = !!(await getKV('calendar.importantOnly'));
   S.model = await loadModel();
   S.view.anchor = todayKey();

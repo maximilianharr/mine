@@ -221,12 +221,23 @@ await click('#settings-close');
 
 // ---- 4. the filter ---------------------------------------------------------------------------
 
+// The dropdown holds one row, Tags, and the row opens the list over it.
 const tick = async label => {
   if (!(await shown('#filter-pop'))) { await click('#filter-btn'); await sleep(250); }
-  await ev(`[...document.querySelectorAll('#filter-body label')].find(l => l.textContent === ${JSON.stringify(label)}).querySelector('input').click()`);
+  if (!(await shown('#filter-sub'))) { await click('#filter-body [data-list="tags"]'); await sleep(250); }
+  await ev(`[...document.querySelectorAll('#filter-sub-body label')].find(l => l.textContent === ${JSON.stringify(label)}).querySelector('input').click()`);
   await sleep(250);
 };
+await click('#filter-btn');
+await sleep(250);
+eq('the filter holds a Tags row and no list', await ev(`[[...document.querySelectorAll('#filter-body .mrow')]
+  .map(b => b.textContent), document.querySelectorAll('#filter-body label').length]`), [['Tags'], 0]);
+await click('#filter-body [data-list="tags"]');
+await sleep(250);
+ok('the row opens the tag list over the filter', await shown('#filter-sub') && await shown('#filter-pop'));
 await tick('#travel');
+eq('and its icon lights while a tag is ticked',
+  await ev(`document.querySelector('#filter-body [data-list="tags"]').classList.contains('on')`), true);
 eq('a ticked tag shows only the notes carrying it', await titles(), ['Trip ideas 2027']);
 await tick('#work');
 eq('two ticked tags show either', await titles(), ['Trip ideas 2027', 'Quarterly report']);
@@ -242,6 +253,55 @@ eq('untagged shows only the notes with no tag', await titles(), []);
 eq('and says so when there are none', await ev(`document.querySelector('.empty')?.textContent`),
   'No notes match the filter');
 await tick('untagged');
+eq('with nothing ticked the row is plain',
+  await ev(`document.querySelector('#filter-body [data-list="tags"]').classList.contains('on')`), false);
+await ev(`document.querySelector('#scrim').click()`);
+await sleep(200);
+
+// The desktop's tag list is the filter shown a second time; a phone has none.
+eq('a phone has no tag list beside the grid',
+  await ev(`(() => { const n = document.querySelector('.ntagside'); return !!n && n.getClientRects().length > 0; })()`), false);
+await viewport(1200);
+await open();
+const side = await ev(`(() => {
+  const n = document.querySelector('.ntagside'), g = document.querySelector('.ngrid');
+  return { tags: [...n.querySelectorAll('.ntag')].map(b => b.textContent),
+    left: n.getBoundingClientRect().right <= g.getBoundingClientRect().left + 1 };
+})()`);
+ok('at 1200px a tag list sits left of the grid, untagged last', side.left && side.tags.at(-1) === 'untagged'
+  && side.tags.includes('#travel'), JSON.stringify(side));
+await ev(`[...document.querySelectorAll('.ntag')].find(b => b.textContent === '#travel').click()`);
+await sleep(300);
+eq('clicking a tag there narrows the grid', await titles(), ['Trip ideas 2027']);
+eq('and raises the funnel count', await ev(`document.querySelector('#filter-btn .fcount')?.textContent`), '1');
+await tick('#travel');
+eq('unticking it in the filter unmarks it in the list', await ev(
+  `[...document.querySelectorAll('.ntag.on')].length`), 0);
+await ev(`document.querySelector('#scrim').click()`);
+await sleep(200);
+
+// The pin on a card writes at once, leaves `updated` alone and never opens the note.
+const order0 = await titles();
+const last = order0.at(-1);
+const unpinnedText = (await fileOf(last)).text;
+const pins = await ev(`[...document.querySelectorAll('.ncard')].map(c => !!c.querySelector('.npin'))`);
+ok('every card carries a pin', pins.length > 0 && pins.every(Boolean), JSON.stringify(pins));
+const pinOf = title => `[...document.querySelectorAll('.ncard')].find(c =>
+  c.querySelector('.ntitle').textContent === ${JSON.stringify(title)}).querySelector('.npin')`;
+eq('an unpinned card\'s pin is not lit', await ev(`${pinOf(last)}.classList.contains('on')`), false);
+await ev(`${pinOf(last)}.click()`);
+await sleep(500);
+const pinned = (await fileOf(last)).text;
+ok('tapping it writes pinned: true', /\npinned: true\n/.test(pinned), pinned);
+eq('with updated unchanged', pinned.match(/updated: .*/)?.[0], unpinnedText.match(/updated: .*/)?.[0]);
+eq('and opens no popup', await shown('#popup'), false);
+eq('the card moves to the front', (await titles())[0], last);
+eq('its pin is lit', await ev(`${pinOf(last)}.classList.contains('on')`), true);
+await ev(`${pinOf(last)}.click()`);
+await sleep(500);
+ok('tapping it again removes the key', !/pinned:/.test((await fileOf(last)).text), (await fileOf(last)).text);
+eq('and the card goes back to its place by date', await titles(), order0);
+await viewport(360);
 
 // ---- 5. search -------------------------------------------------------------------------------
 

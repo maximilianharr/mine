@@ -27,7 +27,7 @@ button {
   transition: box-shadow .14s ease;
 }
 .tile:hover { box-shadow: 0 2px 10px rgb(90 60 30 / .12); }
-.tile img { width: 2.2rem; height: 2.2rem; }
+.tile svg { width: 2.2rem; height: 2.2rem; }
 .tile span { font-size: .85rem; }
 
 dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; margin: 1rem 0; font-size: .9rem; }

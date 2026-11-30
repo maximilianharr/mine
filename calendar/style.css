@@ -73,7 +73,14 @@ body { padding-bottom: env(safe-area-inset-bottom); }
    cells happen to need. The extra height goes to the cell, not to more lines - the cap is about
    what a glance can read and stays four on a desktop, two on a phone. */
 .view.vM { display: flex; flex-direction: column; }
-.vM .grid { flex: 1; min-height: 0; grid-auto-rows: 1fr; }
+.vM .grid { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
+/* And no taller than the window, sync line included: on a short window four lines no longer fit
+   a row's share of it, and a grid that grew to hold them pushed the sync line below the fold and
+   made the page scroll. The month is held to the window instead and a cell clips what it cannot
+   show. */
+#cal:has(> .view.vM) { height: 100vh; height: 100dvh; }
+.vM .day { min-height: 0; overflow: hidden; }
+.vM .rows { min-height: 0; }
 /* The week number, separated from the days by a thin vertical rule. Always ISO. */
 .wk {
   display: flex; align-items: center; justify-content: center;
@@ -128,13 +135,15 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .eline.goes-on { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .more { font-size: .6rem; color: var(--muted); padding-left: .2rem; }
 
-/* The rectangular icon that moves a task straight to done. */
+/* The square that moves a task straight to done: an outline, holding a checkmark once done. */
 .tick {
-  flex: none; width: .95rem; height: .72rem; margin: 0; padding: 0;
-  background: none; border: 1.5px solid currentColor; border-radius: 2px;
+  flex: none; width: .8rem; height: .8rem; margin: 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 1.5px solid currentColor; border-radius: 2px; color: inherit;
   opacity: .75; cursor: pointer;
 }
-.tick.on { background: currentColor; opacity: 1; }
+.tick.on { opacity: 1; }
+.tick svg { width: 100%; height: 100%; }
 
 /* ---- year ---- */
 /* At most six months to a row, so a year reads as two even rows rather than as ten and then
@@ -235,11 +244,9 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   display: flex; flex-direction: column; gap: .5rem;
   padding: .4rem; background: none; border: 1px solid var(--line); border-radius: .7rem;
 }
-/* The state's name is centred on the column and carries that stage's colour; the `+` sits at the
-   right, where it is the board's only way to make a task. Two equal side tracks, so the name is
-   centred on the column rather than on what the `+` leaves over. */
+/* The state's name is centred on the column and carries that stage's colour. */
 .khead {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .3rem;
+  display: grid; grid-template-columns: 1fr; align-items: center;
   padding-bottom: .35rem; margin-bottom: .1rem; border-bottom: 1px solid var(--line);
 }
 .kmid { display: flex; align-items: center; justify-content: center; gap: .2rem; min-width: 0; }
@@ -256,7 +263,14 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .knav { flex: none; width: 2.4rem; height: 2.4rem; }
 .knav[disabled] { background: none; }
 .knav svg { width: 1.5rem; height: 1.5rem; }
-.kadd { justify-self: end; width: 2rem; height: 2rem; }
+/* The add field spans what the stages span: the board's cap and padding on a desktop, and on a
+   phone's one-column strip the column's own margin. */
+.kaddrow {
+  display: flex; gap: .3rem; align-items: center;
+  max-width: 78rem; margin-inline: auto; padding: .5rem .5rem 0;
+}
+.kaddin { flex: 1; min-width: 0; }
+.kadd { flex: none; width: 2rem; height: 2rem; }
 .kcards { display: flex; flex-direction: column; gap: .4rem; }
 .kcard {
   display: flex; gap: .45rem; padding: .5rem;
@@ -382,7 +396,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .dentry .dt { display: block; font-size: .68rem; color: var(--muted); }
 .dentry .dn { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dentry.done .dn { text-decoration: line-through; color: var(--muted); }
-.dentry .tick { width: 1.4rem; height: 1.1rem; }
+.dentry .tick { width: 1.2rem; height: 1.2rem; }
 
 @media (max-width: 599px) {
   .grid .eline .when { display: none; }
@@ -413,11 +427,7 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
   /* The board's pager fills the header: it is the only way to see another stage, and a small
      square in the middle of an otherwise empty row asked a thumb to aim at the narrowest part
-     of it. The left track that balances the `+` on a desktop is dropped to make the room. */
-  /* The pager fills the header where there is a pager: stacked there is none, so the header
-     keeps the desktop's two side tracks and the name stays centred on the column. */
-  .kb:not(.vert) .khead { grid-template-columns: 1fr auto; }
-  .kb:not(.vert) .kpad { display: none; }
+     of it. */
   .kmid { gap: .3rem; }
   /* Mixed from the foreground rather than taken from a token, because it has to read as
      brighter than the column's own `--soft` in the dark theme as well as the light one. */

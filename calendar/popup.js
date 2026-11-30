@@ -125,7 +125,7 @@ function draft(occ, scope, seed) {
     type: occ ? (data.type === 'task' ? 'task' : 'event') : (seed.type || 'event'),
     stage: occ ? (occ.stage || 'todo') : (seed.stage || 'todo'),
     important: occ ? occ.important : false,
-    title: occ ? String(data.title ?? '') : '',
+    title: occ ? String(data.title ?? '') : (seed.title || ''),
     allDay, startDate: sd, startTime: allDay ? '' : st, endDate: ed, endTime: allDay ? '' : et,
     v: {
       recurrence: occ && (series || !occ.seriesId) ? String(data.recurrence ?? '') : '',

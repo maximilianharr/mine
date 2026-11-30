@@ -11,7 +11,7 @@ import {
   row, choose, toggle
 } from '../shared/ui.js';
 import { dockable } from '../shared/drag.js';
-import { loadNotes, allTags, shows, tagOf, saveNote, deleteNote } from './data.js';
+import { loadNotes, allTags, shows, tagOf, saveNote, deleteNote, pinNote } from './data.js';
 
 addIcons({
   tag: { d: 'M2.6 2.6h5.2l5.6 5.6-5.2 5.2-5.6-5.6zM5.4 5.4h.01', stroke: 1.4 },
@@ -39,7 +39,16 @@ function card(n) {
   const c = el('article', 'ncard');
   c.tabIndex = 0;
   c.dataset.path = n.path;
-  c.append(el('h2', 'ntitle', n.title));
+  // The pin writes at once and never opens the note.
+  const pin = iconBtn('pin', n.pinned ? 'Unpin' : 'Pin', `npin${n.pinned ? ' on' : ''}`);
+  pin.setAttribute('aria-pressed', String(n.pinned));
+  pin.addEventListener('click', async e => {
+    e.stopPropagation();
+    await pinNote(n, !n.pinned);
+    await reload();
+    sync.push(`notes: ${n.pinned ? 'unpin' : 'pin'} "${n.title}"`);
+  });
+  c.append(pin, el('h2', 'ntitle', n.title));
   if (n.body.trim()) {
     const b = el('div', 'nbody');
     b.append(markdown(n.body));
@@ -51,21 +60,21 @@ function card(n) {
   c.append(foot);
   // A link in a card is a link; anywhere else opens the note.
   c.addEventListener('click', e => { if (!e.target.closest('a')) openNote(n); });
-  c.addEventListener('keydown', e => { if (e.key === 'Enter') openNote(n); });
+  c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === c) openNote(n); });
   return c;
 }
 
 function render() {
   const shown = S.notes.filter(n => shows(n, S.ticked));
+  let main;
   if (shown.length) {
-    const grid = el('div', 'ngrid');
-    if (S.columns !== 'auto') grid.style.columnCount = S.columns;
-    grid.append(...shown.map(card));
-    $('#view').replaceChildren(grid);
+    main = el('div', 'ngrid');
+    if (S.columns !== 'auto') main.style.columnCount = S.columns;
+    main.append(...shown.map(card));
   } else {
-    $('#view').replaceChildren(el('p', 'empty',
-      S.notes.length ? 'No notes match the filter' : 'No notes yet — + makes one'));
+    main = el('p', 'empty', S.notes.length ? 'No notes match the filter' : 'No notes yet — + makes one');
   }
+  $('#view').replaceChildren(tagSide(), main);
   renderFilter();
   refreshSearch();
 }
@@ -301,22 +310,55 @@ addEventListener('keydown', e => {
 
 // ---- the filter ----------------------------------------------------------------------------
 // Tick to show: nothing ticked is every note, ticked tags are the notes carrying any of them.
+// One selection, shown twice: the filter's Tags list, and on a desktop the list beside the grid.
 
-function renderFilter() {
-  const rows = [...allTags(S.notes).map(t => [t, `#${t}`]), ['', 'untagged']].map(([t, text]) => {
+const tagList = () => [...allTags(S.notes).map(t => [t, `#${t}`]), ['', 'untagged']];
+
+async function tick(t, on) {
+  if (on) S.ticked.add(t); else S.ticked.delete(t);
+  await setKV('notes.tags', [...S.ticked]);
+  render();
+}
+
+// The desktop's list: a row per tag, marked while ticked. The stylesheet hides it on a phone.
+function tagSide() {
+  const side = el('nav', 'ntagside');
+  side.setAttribute('aria-label', 'Tags');
+  side.append(...tagList().map(([t, text]) => {
+    const b = el('button', `ntag${S.ticked.has(t) ? ' on' : ''}`, text);
+    b.type = 'button';
+    b.dataset.tag = t;
+    b.setAttribute('aria-pressed', String(S.ticked.has(t)));
+    b.addEventListener('click', () => tick(t, !S.ticked.has(t)));
+    return b;
+  }));
+  return side;
+}
+
+function tagRows() {
+  return tagList().map(([t, text]) => {
     const lab = el('label', 'glab');
     const box = el('input');
     box.type = 'checkbox';
     box.checked = S.ticked.has(t);
-    box.addEventListener('change', async () => {
-      if (box.checked) S.ticked.add(t); else S.ticked.delete(t);
-      await setKV('notes.tags', [...S.ticked]);
-      render();
-    });
+    box.addEventListener('change', () => tick(t, box.checked));
     lab.append(box, el('span', '', text));
     return lab;
   });
-  $('#filter-body').replaceChildren(...rows);
+}
+
+function renderFilter() {
+  const tags = el('button', S.ticked.size ? 'mrow on' : 'mrow');
+  tags.type = 'button';
+  tags.dataset.list = 'tags';
+  tags.append(icon('tag'), el('span', '', 'Tags'));
+  tags.addEventListener('click', () => {
+    const pop = $('#filter-sub');
+    if (!pop.hidden) { pop.hidden = true; return; }
+    openRowPop(pop, tags);
+  });
+  $('#filter-body').replaceChildren(tags);
+  $('#filter-sub-body').replaceChildren(...tagRows());
 
   const n = S.ticked.size;
   const btn = $('#filter-btn');
@@ -332,6 +374,7 @@ $('#filter-btn').addEventListener('click', () => {
   openPop($('#filter-pop'), $('#filter-btn'), 'right');
 });
 $('#filter-close').addEventListener('click', closePops);
+$('#filter-sub-close').addEventListener('click', () => { $('#filter-sub').hidden = true; });
 
 // ---- the hamburger: settings and logs ------------------------------------------------------
 
@@ -384,7 +427,7 @@ $('#sync').addEventListener('click', openLogs);
 // ---- the header ----------------------------------------------------------------------------
 
 for (const [id, name] of [['#new-btn', 'plus'], ['#search-btn', 'search'], ['#filter-btn', 'filter'],
-  ['#menu-btn', 'menu'], ['#home', 'house'], ['#fpop-close', 'x'], ['#filter-close', 'x'],
+  ['#menu-btn', 'menu'], ['#home', 'house'], ['#fpop-close', 'x'], ['#filter-close', 'x'], ['#filter-sub-close', 'x'],
   ['#settings-close', 'x'], ['#logs-close', 'x']])
   $(id).append(icon(name));
 
@@ -400,7 +443,7 @@ $('#search-btn').addEventListener('click', () => openSearch({
 
 const sync = createSync({ line: $('#sync'), hint: ' — tap for details', onPulled: reload });
 
-registerPops(['#search-pop', '#menu-pop', '#filter-pop', '#settings-panel', '#logs-panel']);
+registerPops(['#search-pop', '#menu-pop', '#filter-pop', '#filter-sub', '#settings-panel', '#logs-panel']);
 
 S.prefs = await loadPrefs();
 applyTheme(S.prefs.theme);

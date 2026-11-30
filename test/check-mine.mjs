@@ -39,8 +39,8 @@ const tiles = await ev(`(() => ({
   tiles: [...document.querySelectorAll('.tile')].map(a => ({
     href: a.getAttribute('href'),
     name: a.querySelector('span').textContent,
-    icon: a.querySelector('img').getAttribute('src'),
-    drawn: a.querySelector('img').naturalWidth > 0
+    icon: !!a.querySelector('svg'),
+    drawn: (a.querySelector('svg')?.getBBox().width || 0) > 0
   })),
   over: document.documentElement.scrollWidth - document.documentElement.clientWidth
 }))()`);
@@ -51,6 +51,24 @@ eq('each one opens its folder', tiles.tiles.map(t => t.href),
 ok('and draws its own icon', tiles.tiles.every(t => t.drawn),
   JSON.stringify(tiles.tiles.map(t => [t.icon, t.drawn])));
 eq('the screen fits a 390px phone', tiles.over, 0);
+
+// The icon is drawn in the page's ink: inline, so its `currentColor` is the tile's, where an
+// <img> drew it black on every theme - all but invisible on a navy page.
+const ink = await ev(`(() => {
+  const out = {}, was = document.documentElement.dataset.theme;
+  for (const t of ['light', 'dark', 'coffee']) {
+    document.documentElement.dataset.theme = t;
+    const tile = document.querySelector('.tile'), svg = tile.querySelector('svg');
+    out[t] = { stroke: getComputedStyle(svg).stroke, ink: getComputedStyle(tile).color };
+  }
+  if (was === undefined) delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = was;
+  return out;
+})()`);
+ok('a tile icon takes the ink of every theme', Object.values(ink).every(v => v.stroke === v.ink),
+  JSON.stringify(ink));
+ok('and is not black on the dark ones', ink.dark.stroke !== 'rgb(0, 0, 0)' && ink.coffee.stroke !== 'rgb(0, 0, 0)',
+  JSON.stringify(ink));
 await shoot('mine-tiles');
 
 // ---- 3. the update banner -------------------------------------------------------------------

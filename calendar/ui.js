@@ -27,6 +27,7 @@ export const S = {
            barPosition: 'top' },
   hidden: new Set(),                 // group names switched off in the filter
   hiddenStages: new Set(),           // stages switched off in the filter
+  hiddenTypes: new Set(),            // `task` and `event`, switched off in the filter
   kfilter: { importantOnly: false, assignee: '' },   // the assignee is the board's alone
   visible: new Map(),                // occurrence key -> occurrence, for what is on screen
   render: () => {},

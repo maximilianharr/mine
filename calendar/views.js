@@ -6,7 +6,7 @@ import {
   isAllDay, patchOccurrence, byStart, covers, pad, moveToDay
 } from './data.js';
 import {
-  S, $, el, phone, colorOf, labelOf, inkOn, longDayLabel, viewRange, isWeekend, weekLetters,
+  S, $, el, icon, phone, colorOf, labelOf, inkOn, longDayLabel, viewRange, isWeekend, weekLetters,
   openCentred, closePops
 } from './ui.js';
 import { openEntry, openNew } from './popup.js';
@@ -19,13 +19,15 @@ import { draggable } from '../shared/drag.js';
 //
 // A stage switched off hides tasks and nothing else: an event has no stage to judge it by.
 // `important only` hides whatever is not marked, events included, because that is what the
-// words say and a month of what matters is the thing worth having.
+// words say and a month of what matters is the thing worth having. A type switched off hides
+// that type in the calendar views; the board holds tasks alone, so there it would only empty it.
 export function collect(from, to) {
   const out = [];
   S.visible = new Map();
   for (const o of occurrences(S.model, from, to)) {
     if (S.hidden.has(o.group || '')) continue;
     if (o.type === 'task' && S.hiddenStages.has(o.stage)) continue;
+    if (S.view.mode !== 'K' && S.hiddenTypes.has(o.type)) continue;
     if (S.kfilter.importantOnly && !o.important) continue;
     S.visible.set(o.key, o);
     out.push(o);
@@ -111,8 +113,8 @@ function monthCell(key, month, items, cap) {
   cell.dataset.day = key;
   cell.append(el('span', 'num', String(d)));
   const rows = el('div', 'rows');
-  // No done-rectangle in the month view: that width goes to the title instead.
-  for (const o of items.slice(0, cap)) rows.append(entryLine(o, key, false));
+  // The done square on a desktop; on a phone seven columns leave it no width beside the title.
+  for (const o of items.slice(0, cap)) rows.append(entryLine(o, key, !phone()));
   if (items.length > cap) rows.append(el('div', 'more', `+${items.length - cap}`));
   cell.append(rows);
   return cell;
@@ -141,13 +143,15 @@ function entryLine(o, key, tick = true) {
   return r;
 }
 
-// The rectangular icon that moves a task straight to done, and back to todo.
+// The square that moves a task straight to done, and back to doing: an outline, with a
+// checkmark in it once the task is done.
 function tickButton(o) {
-  const t = el('button', `tick${o.stage === 'done' ? ' on' : ''}`);
+  const done = o.stage === 'done';
+  const t = el('button', `tick${done ? ' on' : ''}`);
   t.type = 'button';
   t.dataset.tick = o.key;
-  t.setAttribute('aria-label', o.stage === 'done'
-    ? `Move "${o.title}" back to todo` : `Move "${o.title}" to done`);
+  t.setAttribute('aria-label', done ? `Move "${o.title}" back to doing` : `Move "${o.title}" to done`);
+  if (done) t.append(icon('tick'));
   return t;
 }
 
@@ -397,7 +401,7 @@ function openMonth(month) {
 // way: offline it stays on screen and the queue carries it.
 async function tickTask(o) {
   if (!o || o.type !== 'task') return;
-  const stage = o.stage === 'done' ? 'todo' : 'done';
+  const stage = o.stage === 'done' ? 'doing' : 'done';
   await patchOccurrence(o, { stage });
   S.model = await S.reload();
   S.render();

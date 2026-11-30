@@ -61,6 +61,18 @@ $('#choose-folder').addEventListener('click', async () => {
 
 // ---- home ----
 
+// The icon inline rather than as an <img>: it is an outline in `currentColor`, which an image
+// cannot inherit, so as an <img> it was black on every theme. Inline it takes the tile's ink.
+async function tileIcon(slug) {
+  try {
+    const text = await (await fetch(`./${slug}/icon.svg`)).text();
+    const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+    if (svg.nodeName !== 'svg') return null;
+    svg.setAttribute('aria-hidden', 'true');
+    return document.importNode(svg, true);
+  } catch { return null; }
+}
+
 async function home() {
   const cfg = await getConfig();
 
@@ -68,12 +80,10 @@ async function home() {
     const link = document.createElement('a');
     link.className = 'tile';
     link.href = `./${a.slug}/`;
-    const img = document.createElement('img');
-    img.src = `./${a.slug}/icon.svg`;
-    img.alt = '';
     const name = document.createElement('span');
     name.textContent = a.label;
-    link.append(img, name);
+    link.append(name);
+    tileIcon(a.slug).then(svg => svg && link.prepend(svg));
     return link;
   }));
 
