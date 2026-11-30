@@ -1,0 +1,9 @@
+/grill-me I want an option in the mine main page for all apps to run on a local repository clone  of a laptop using Chrome and the file access tools. In this 'local' mode it shall not use git. I will push and pull via commandline.
+
+---
+
+yes, implement it
+
+---
+
+ok great, commit the changes. Then try to find the issue with the failing test and either remove the test if it is a bug in the test or adapt the code
