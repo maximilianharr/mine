@@ -1,0 +1,78 @@
+When creating a task/event in the calendar/kanban I want the location/participant icon in the div.iconbar.quick and when 'activated' to show the row and the user can set the values and when not the row is hidden. The activation is just for display, not something that is set in the calendar event. The idea is for the user to directly see title, time and details. Also remove the 'Details' div.ftitle, so that the popup is a bit smaller and increase the text field of details by another row.
+
+---
+
+<task-notification>
+<task-id>bd4sdl4z7</task-id>
+<tool-use-id>toolu_01Nh7J3N438Vj6y6WBFcuj4J</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/bd4sdl4z7.output</output-file>
+<status>completed</status>
+<summary>Background command "pgrep -f check-calendar &gt;/dev/null &amp;&amp; echo running; test/run.sh &gt; /tmp/claude-1000/-home-max-ws-mine/a6549c11-cf37-43bc-bd5c-70a1372659e5/scratchpad/run.txt 2&gt;&amp;1; grep -v "^pass" /tmp/claude-1000/-home-max-ws-mine/a6549c11-cf37-43bc-bd5c-70a1372659e5/scratchpad/run.txt | head -30" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bqhrm87ib</task-id>
+<tool-use-id>toolu_01S5KHbbXyCTH6S2cyq4as7z</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/bqhrm87ib.output</output-file>
+<status>completed</status>
+<summary>Background command "python3 - &lt;&lt;'EOF'
+p='test/check-calendar.mjs'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1, a
+    s=s.replace(a,b)
+r("""  ['All-day', 'Important', 'Category', 'Repeat', 'Alerts', 'Hide the field names']);
+eq('and its row says 24h""","""  ['All-day', 'Important', 'Category', 'Repeat', 'Alerts', 'Location', 'Participants',
+    'Hide the field names']);
+eq('and its row says 24h""")
+r("""const rows0 = await ev(FIELD_ROWS);
+eq('five field rows, in canonical 
+
+... [2235 characters truncated] ...
+
+ icon row show and hide their rows; nothing else does.
+const showLine = async field =&gt; {
+  await ev(`document.querySelector('#f-rows .quick [data-field="${field}"]').click()`);
+  await sleep(350);
+};
+""")
+open(p,'w').write(s)
+EOF
+test/run.sh 2&gt;&amp;1 | grep -v "^pass" | head -30" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>b77b3bu1e</task-id>
+<tool-use-id>toolu_01Uaqy4xiJh21hZUHaK4j95u</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/b77b3bu1e.output</output-file>
+<status>failed</status>
+<summary>Background command "until ! pgrep -f "test/run.sh" &gt;/dev/null; do sleep 2; done; grep -v "^pass" /tmp/claude-1000/-home-max-ws-mine/a6549c11-cf37-43bc-bd5c-70a1372659e5/scratchpad/run.txt | head -30" failed with exit code 144</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bqa9wf6n7</task-id>
+<tool-use-id>toolu_01EhHd8Py9WQjGn2cghtCoST</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/bqa9wf6n7.output</output-file>
+<status>failed</status>
+<summary>Background command "until ! pgrep -f "test/run.sh" &gt;/dev/null; do sleep 2; done; cat /tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/b77b3bu1e.output" failed with exit code 144</summary>
+</task-notification>
+
+---
+
+<task-notification>
+<task-id>bvbclxkg0</task-id>
+<tool-use-id>toolu_01JMUgeJhJLFdYRQXCxBuqJa</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e0ac93f3-82f9-421b-97c3-b4cfca6a1b66/tasks/bvbclxkg0.output</output-file>
+<status>completed</status>
+<summary>Background command "pgrep -af "run.sh|check-" | grep -v pgrep; test/run.sh &gt; /tmp/claude-1000/-home-max-ws-mine/a6549c11-cf37-43bc-bd5c-70a1372659e5/scratchpad/run2.txt 2&gt;&amp;1; grep -v "^pass" /tmp/claude-1000/-home-max-ws-mine/a6549c11-cf37-43bc-bd5c-70a1372659e5/scratchpad/run2.txt | head -30" completed (exit code 0)</summary>
+</task-notification>
+
+---
+
+great work. commit and push.
