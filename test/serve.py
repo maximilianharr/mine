@@ -67,8 +67,11 @@ def calendar():
     files = [
         {"path": "calendar/groups.md", "oid": "g1",
          "text": open(os.path.join(REPO, "calendar/sample/groups.md")).read()},
+        # One sprint covering the whole month, so the board shows every task above whatever day
+        # the checks run on. Two weeks from the 1st left the 29th-31st in a third sprint holding
+        # none of these rows, and the board checks failed on the last days of every month.
         {"path": "calendar/settings.md", "oid": "s1",
-         "text": "---\nkanban-anchor: %s\nkanban-interval: 2\n---\n" % today.replace(day=1)},
+         "text": "---\nkanban-anchor: %s\nkanban-interval: 5\n---\n" % today.replace(day=1)},
     ]
     for i, row in enumerate(ROWS):
         day, time, title, group, kind = row[:5]
