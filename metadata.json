@@ -1,0 +1,55 @@
+{
+  "cli_version": "0.13.4",
+  "checkpoint_id": "01M8Q1N1E5CSYN7EQD5CQ8AJV8",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "app.js",
+    "calendar/app.js",
+    "calendar/kanban.js",
+    "calendar/popup.js",
+    "calendar/settings.js",
+    "calendar/style.css",
+    "calendar/ui.js",
+    "calendar/views.js",
+    "home.css",
+    "notes/app.js",
+    "notes/data.js",
+    "notes/index.html",
+    "notes/style.css",
+    "test/check-calendar.mjs",
+    "test/check-mine.mjs",
+    "test/check-notes.mjs"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 152,
+    "cache_creation_tokens": 105456,
+    "cache_read_tokens": 11628927,
+    "output_tokens": 43499,
+    "api_call_count": 75
+  },
+  "redaction": {
+    "replacements": 31,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 31,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
