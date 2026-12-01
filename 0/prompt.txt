@@ -1,0 +1,8 @@
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess.
+```
+I want a new 'memo' PWA with a single record button. If clicked a recording is started and the record button now displays a pause icon and flashes a bit. When pause is clicked during a recording a button on the right is shown "send" and left "discard". If send is clicked the audio is compressed and commited to 'meme/audio'. It will then be postprocessed, but that is nothing we have to worry right now. Feel free to challenge the approach e.g. in how to implement and the design. 
+```
+
+---
+
+great work. commit the changes. then implement them. then commit and push. i will then review on my phone/desktop
