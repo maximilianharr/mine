@@ -38,11 +38,20 @@ but invisible on a navy page.
 
 1. Open the app URL and add it to the home screen (iOS: Share → Add to Home Screen;
    Android: menu → Install).
-2. The setup screen asks for GitHub owner, data repo, branch, and a personal access token.
+2. The setup screen asks for the GitHub host (optional), owner, data repo, branch, and a
+   personal access token.
 3. The app tests the connection and reports clearly if it fails.
 
 Settings are stored on the device only. The token is never displayed again after entry, and the
 app warns 14 days before it expires.
+
+**GitHub host** is for a data repo on GitHub Enterprise. Left empty it means `github.com`. Otherwise
+it is the hostname the repo is browsed at — `github.company.com` for Enterprise Server, or
+`company.ghe.com` for Enterprise Cloud with data residency. A pasted URL such as
+`https://github.company.com/me/mine-data` is cut down to its hostname. The host is set once per
+device, like the mode: a browser set up against an enterprise host stays on it, and switching
+means **forget settings on this device** and setting up again. Settings show it as **Host**,
+`github.com` when it was left empty.
 
 Two settings belong to Mine rather than to any one app, and the same two rows appear in the main
 settings and in each app's: **theme** (system, light, dark, coffee or neutral) and **date format** (auto, which
@@ -58,7 +67,7 @@ them.
 ## Local mode
 
 On a laptop, Mine can use a clone of the data repo instead of GitHub. The setup screen offers
-**Choose folder** under the GitHub form, in browsers that have a folder picker (Chrome, Edge);
+**Work local** under the GitHub form, in browsers that have a folder picker (Chrome, Edge);
 pick the root of the clone. Mine then reads and writes that folder and **never runs git**: you
 push and pull it from the command line.
 
@@ -206,7 +215,7 @@ there: it looks for one, lets it take over, and reloads. With nothing new, or of
 reloads.
 
 Below it, **Pull** pushes anything queued and pulls, as opening the tile screen does, and says
-how it went under the button without leaving settings. Under the repo, branch and token, the
+how it went under the button without leaving settings. Under the host, repo, branch and token, the
 settings name the **Version** this device is running — the service worker's `VERSION`, a date
 and a counter bumped on every deploy, or `unknown` with no worker. There is no git commit to
 show: with no build step, nothing can write a commit's hash into that same commit.

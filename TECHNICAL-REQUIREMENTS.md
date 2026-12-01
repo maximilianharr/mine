@@ -348,7 +348,7 @@ everything above them — the lock, drain-before-pull, the sync record — is sh
 Registered `{type: 'module'}` so it can import `shared/apps.js`. A version constant names the
 cache; install precaches the shell. Same-origin requests are cache-then-revalidate.
 
-Requests to `api.github.com` **bypass the worker entirely** — caching an API response would hand
+Requests off our own origin — the API, whichever host it is on — **bypass the worker entirely** — caching an API response would hand
 back a stale ETag and silently break sync.
 
 A new worker waits; the UI offers "Update ready — reload" and `skipWaiting()` runs only on tap —
@@ -362,14 +362,43 @@ the condition is what makes the banner appear on an app with no update and never
 worker too old to answer reports `null` after a 1.5 s timeout, which differs from a real version
 and so still offers the update.
 
+**The worker narrows the CSP to this device's host.** Every page it serves gets a
+`Content-Security-Policy` header with `connect-src 'self' <api base>`, the API base read from the
+stored config — or `connect-src 'self'` alone in local mode, which needs no network. A header
+policy and the `<meta>` one are both enforced, so the effective rule is the narrower one. With
+nothing stored it adds no header, because the setup screen must test whatever host is typed into
+it before anything is saved. See *Token and CSP* for why the `<meta>` rule is wide.
+
 ## Token and CSP
 
 Stored plaintext in IndexedDB with its expiry: as safe as the unlocked device. The threat that
-matters is injected script on our own origin, closed off by policy rather than encryption:
+matters is injected script on our own origin, closed off by policy rather than encryption. Every
+page's `<meta>` carries:
 
 ```
-default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com
+default-src 'self'; script-src 'self'; connect-src 'self' https:;
+require-trusted-types-for 'script'; base-uri 'none'; form-action 'self'
 ```
+
+**`connect-src` is `https:` because the GitHub host is chosen at setup.** The `<meta>` is the same
+file for every device, so it cannot name a host only one device knows; it used to say
+`https://api.github.com`, which an Enterprise host can never pass. Keeping injected script out is
+therefore what protects the token, not where it may connect to:
+
+- `script-src 'self'` and no CDNs, as before.
+- **Trusted Types** make the browser refuse HTML strings at `innerHTML` and the other injection
+  sinks. Mine writes none — every view is built with `createElement` and `textContent` — so this
+  costs nothing and must stay that way. Chrome, Edge and Safari enforce it; others ignore it.
+- `base-uri 'none'` and `form-action 'self'` close the two holes `default-src` does not cover.
+- The service worker adds a header narrowing `connect-src` to this device's API base (see
+  *Service worker*). The wide rule alone applies only on a first visit before the worker is
+  installed and on a hard reload, which skips the worker.
+
+**The API base comes from the host.** The config is `{ host, owner, repo, branch, token,
+expiresAt }`; a missing or empty `host` — every config stored before the field existed — is
+`github.com`. `github.com` is `https://api.github.com`; a host ending `.ghe.com` (Enterprise Cloud
+with data residency) is `https://api.<host>`; any other host (Enterprise Server) is
+`https://<host>/api/v3`. The REST calls are the same on all three.
 
 **No CDNs, ever.** Dependencies are committed to `/shared/vendor/`, pinned by hand, with source
 URL and version in `VENDOR.md`. The token is never written to a log, a URL, or the DOM.

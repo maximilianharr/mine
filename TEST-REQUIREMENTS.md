@@ -82,8 +82,20 @@ Three things about the harness are deliberate and easy to get wrong:
 ### The tile screen
 
 **The setup gate.** That with nothing stored, the setup screen is the one shown, that it asks
-for owner, repo, branch, token and expiry and nothing else, and that the token field is a
-password field — the token is never a readable field, in Mine or anywhere.
+for host, owner, repo, branch, token and expiry and nothing else, and that the token field is a
+password field — the token is never a readable field, in Mine or anywhere. That the local option's
+button reads **Work local**.
+
+**The GitHub host.** That empty, missing (a config stored before the field) and `github.com` all
+reach `https://api.github.com`; that `github.company.com` reaches
+`https://github.company.com/api/v3` and `company.ghe.com` reaches `https://api.company.ghe.com`;
+that a pasted `https://github.company.com/me/mine-data` is stored as `github.company.com`; and that
+settings show the host.
+
+**The CSP.** That every app's `<meta>` carries `connect-src 'self' https:`, Trusted Types,
+`base-uri 'none'` and `form-action 'self'`. That a page served by the worker with a config stored
+also carries a header narrowing `connect-src` to that config's API base — `'self'` alone in local
+mode — and that with nothing stored it carries none, so setup can reach a host typed into it.
 
 **A tile per app, each one opening its folder and drawing its own icon.** `naturalWidth > 0`,
 not just that an `img` is in the markup: an app added to `shared/apps.js` without an `icon.svg`
