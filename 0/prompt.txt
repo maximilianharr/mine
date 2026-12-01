@@ -1,0 +1,9 @@
+The memo app pauses as PWA when screen is locked. Can it continue recording? I want to start a recording and put my phone in my pocket untill I am finished via bluetooth headset.
+
+---
+
+ok great, keep pause-on-hide on iOs and skip elsewhere as recommended
+
+---
+
+great work. commit and push
