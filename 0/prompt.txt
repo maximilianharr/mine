@@ -1,0 +1,8 @@
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess.
+```
+Let the user add optional github domain name, e.g. the repo is at https://github.${COMPANY-DOMAIN}.com/${USER}/${REPO} . I don't know if 'domain' is the correct naming, choose the right one. In initial settings rename 'choose folder' to 'work local'
+```
+
+---
+
+Ok great. Commit the changes. Then implement them. At the end commit and push. I will then check on my browser/phone.
