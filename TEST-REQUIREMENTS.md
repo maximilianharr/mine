@@ -71,6 +71,9 @@ Three things about the harness are deliberate and easy to get wrong:
 - **The config holds a fake token.** The mirror is local, so every view renders from it; the
   push fails and writes a line into the sync indicator, which is correct and is not a failure.
   Nothing in the checks talks to GitHub, and no real token ever goes near a browser profile.
+- **The microphone is fake.** `run.sh` starts Chromium with `--use-fake-device-for-media-stream`
+  and `--use-fake-ui-for-media-stream`, so `getUserMedia` is granted without a prompt and
+  records a synthetic tone. It changes nothing for a suite that never asks for the microphone.
 - **A suite reports through `report()` and never its own counter.** `run.sh` adds up the exit
   codes, so a suite that printed `FAIL` and exited 0 would make a red run look green.
 
@@ -696,6 +699,36 @@ stores `mine.barPosition`, and that the calendar then opens docked at the bottom
 The model — sorting, the fallbacks for a hand-written file, a save keeping keys it does not
 own — is in `unit.mjs`.
 
+### Memo
+
+`test/check-memo.mjs`, against the fake microphone. Memo has no fixture: nothing in the mirror is
+its own.
+
+**The button.** That idle shows the record glyph, `00:00`, and no trashcan or disk; that a tap
+shows the pause glyph, sets the pulsing state, and the time counts up; that a second tap pauses,
+holds the time, and shows the trashcan left and the disk right; that a third tap resumes **the
+same recording**, with the time carrying on rather than restarting, and the trashcan and disk
+gone; and that under emulated `prefers-reduced-motion: reduce` the button has no running
+animation. The ring's colour resolves to the theme's `--bad`, light and dark.
+
+**Sending.** That the disk queues exactly one item at `memo/audio/YYYY/MM/<start>-xxxx.webm`,
+named by the minute recording started, holding a non-empty `Blob` of type `audio/webm`; that
+nothing was written to the mirror; that the screen is back at idle and `00:00`; and that the item
+is still queued after a reload. The drain to GitHub is not checked here (see below).
+
+**Discarding.** That the trashcan, with `confirm` stubbed, asks and queues nothing; that it does
+not ask once `mine.confirmDiscard` is off; and that ⌂ while paused asks the same.
+
+**Hidden.** That emulating the page going `hidden` while recording leaves it paused, with the
+trashcan and the disk showing.
+
+**The record.** That a push attempted from memo records its app as `memo`, which is the third-app
+assertion the tile screen's checks ask for.
+
+**Local mode**, in `check-mine.mjs`'s folder in the origin-private file system: that a queued
+recording is written to `memo/audio/…` byte-for-byte, and that a following read mirrors nothing
+from it.
+
 ## A check must be able to fail
 
 Before trusting a new check, break the thing it covers and watch it go red. A fit check written
@@ -714,7 +747,11 @@ Headless Chromium on a desktop is not a phone. It does not cover:
   installed app over HTTPS. The platform questions are answered in
   [TECHNICAL-REQUIREMENTS.md](TECHNICAL-REQUIREMENTS.md#platform-findings).
 - **GitHub sync**: pulling, the one-commit drain, conflict files, an expiring token. Only a real
-  token against the real data repo exercises those, and that is done by hand.
+  token against the real data repo exercises those, and that is done by hand. That includes a
+  memo's audio arriving in the repo intact and playable.
+- **The real microphone**: recording on an iPhone and on Android, the `.m4a` fallback, the wake
+  lock keeping the screen on, the recording pausing when the app is locked or switched away
+  from, and how it sounds.
 
 A change to any of those three is checked on a device before it ships, and
 [TECHNICAL-REQUIREMENTS.md](TECHNICAL-REQUIREMENTS.md) records what was found and when.

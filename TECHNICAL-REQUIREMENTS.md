@@ -28,8 +28,9 @@ IndexedDB — that is the whole mechanism behind "enter the token once".
 /calendar/  index.html  app.js  data.js  ui.js  views.js  kanban.js  popup.js  settings.js
             style.css  icon.svg  sample/
 /notes/   index.html  app.js  data.js  style.css  icon.svg  sample/
+/memo/    index.html  app.js  style.css  icon.svg  sample/
 /test/    run.sh  unit.mjs  serve.py  cdp.mjs  check-mine.mjs  check-calendar.mjs
-          check-notes.mjs
+          check-notes.mjs  check-memo.mjs
 ```
 
 No build step: no bundler, no CI, no node_modules. `git push` deploys, every page opens from
@@ -268,6 +269,31 @@ committed work into `.conflict` files on the next attempt.
 **Every attempt is retried.** The queue is never a reason to skip a drain, including on 401/403:
 the error is reported and recorded, and the next open or focus tries again. The user needs one
 thing from a failure, which is to be told what it was.
+
+## Binary files
+
+Everything above is about markdown. Memo's recordings are the one exception: audio, committed as
+it was recorded ([memo/TECHNICAL-REQUIREMENTS.md](memo/TECHNICAL-REQUIREMENTS.md)). They go
+through the same queue and the same drain, so an offline recording waits and is retried like any
+save, and it lands in the same one commit as whatever else was queued.
+
+`writeBinary(path, blob)` queues `{ op: 'put', path, blob, baseOid: null, at }`. It has a `blob`
+where a text item has `text`, and it is **not written to the mirror**. The mirror holds `*.md`
+only, and a pull would never read the file back.
+
+- **Drain.** The blob is read as bytes and sent to `POST /git/blobs` base64-encoded, as text
+  already is, so the tree, the commit and the ref update are unchanged. Into an empty repo,
+  `PUT /contents/{path}` takes the same base64.
+- **No conflict check.** A binary item is always a create at a freshly minted path and is never
+  edited, so there is no base to compare and nothing to fork. The `.conflict` logic, which also
+  assumes `.md`, is skipped for it.
+- **Local mode** writes the `Blob` to the folder as it is. `FileSystemWritableFileStream.write`
+  takes one directly. The disk check is skipped for the same reason as the conflict check.
+- **Discarding the queue** drops it like any item. With no mirror copy, there is nothing to
+  forget.
+
+The IndexedDB queue stores the `Blob` natively, so a recording survives the app being closed
+before it is pushed.
 
 ## The sync record
 
