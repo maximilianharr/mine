@@ -1,0 +1,5 @@
+Add one or two lines on how to run the memo processing into the README.md
+
+---
+
+commit and push. Ignore old medium transcripts. I will test transcript on new recordings tomorrow. Is anywhere documented how whisper was installed etc?
