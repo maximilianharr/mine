@@ -44,12 +44,16 @@ async function ok(r, what) {
     : `${what} failed: ${r.status} ${message}`, r.status);
 }
 
-const encode = s => {
-  const bytes = new TextEncoder().encode(s);
+// In slices: spreading a whole recording into one fromCharCode call overflows the stack.
+const base64 = bytes => {
   let bin = '';
-  for (const b of bytes) bin += String.fromCharCode(b);
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 };
+const encode = s => base64(new TextEncoder().encode(s));
+// A queued item's content: its text, or a memo's audio as it was recorded.
+const content = async it => it.blob ? base64(new Uint8Array(await it.blob.arrayBuffer())) : encode(it.text);
 const decode = b64 =>
   new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
@@ -163,6 +167,12 @@ export async function write(path, text) {
   await enqueue({ op: 'put', path, text, baseOid: existing?.oid ?? null, at: Date.now() });
 }
 
+// Audio, not markdown: queued like any write, but never put in the mirror, which holds `*.md`
+// only. Always a create at a fresh path, so there is no base and nothing to conflict with.
+export async function writeBinary(path, blob) {
+  await enqueue({ op: 'put', path, blob, baseOid: null, at: Date.now() });
+}
+
 export async function remove(path) {
   const existing = await getFile(path);
   await delFile(path);
@@ -259,7 +269,7 @@ async function drainNow(message, retry) {
       continue;
     }
     const blob = await ok(await rest(`/repos/${c.owner}/${c.repo}/git/blobs`,
-      { config: c, method: 'POST', body: { content: encode(it.text), encoding: 'base64' } }), 'blob create');
+      { config: c, method: 'POST', body: { content: await content(it), encoding: 'base64' } }), 'blob create');
     entries.push({ path: it.path, mode: '100644', type: 'blob', sha: blob.sha, _text: it.text });
   }
   // Everything queued turned out to be a no-op against this remote. There is nothing to commit
@@ -290,7 +300,7 @@ async function drainNow(message, retry) {
 
   for (const e of entries) {
     if (e.sha === null) await delFile(e.path);
-    else await putFile({ path: e.path, text: e._text, oid: e.sha });
+    else if (e._text !== undefined) await putFile({ path: e.path, text: e._text, oid: e.sha });
   }
   await dequeue(keys);
   await setKV('commitEtag', null);   // our own commit changed the ref
@@ -324,12 +334,12 @@ async function initialise(c, items, message, retry) {
     config: c, method: 'PUT',
     body: {
       message: message || 'Initial commit from Mine',
-      content: encode(first.text),
+      content: await content(first),
       branch: c.branch
     }
   }), 'initial commit');
 
-  await putFile({ path: first.path, text: first.text, oid: res.content.sha });
+  if (!first.blob) await putFile({ path: first.path, text: first.text, oid: res.content.sha });
 
   // Only the one that was just committed leaves the queue. The rest stay where they are, with
   // the keys and the queued-at times they already had, and the recursive drain reads them back

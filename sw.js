@@ -1,6 +1,6 @@
 import { APPS } from './shared/apps.js';
 
-const VERSION = '2026-11-30.1';
+const VERSION = '2026-12-01.1';
 const CACHE = `mine-${VERSION}`;
 
 const SHELL = [

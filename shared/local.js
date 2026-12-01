@@ -59,9 +59,9 @@ const textAt = async (dir, path) => {
   return h ? (await h.getFile()).text() : null;
 };
 
-async function writeAt(dir, path, text) {
+async function writeAt(dir, path, data) {
   const w = await (await fileAt(dir, path, true)).createWritable();
-  await w.write(text);
+  await w.write(data);
   await w.close();
 }
 
@@ -133,6 +133,8 @@ export async function writeFolder() {
       if (await fileAt(dir, it.path)) await removeAt(dir, it.path);
       continue;
     }
+    // A memo's audio goes to disk as it is and stays out of the mirror.
+    if (it.blob) { await writeAt(dir, it.path, it.blob); continue; }
     await writeAt(dir, it.path, it.text);
     await putFile({ path: it.path, text: it.text, oid: await hash(it.text) });
   }

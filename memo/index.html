@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com">
+<title>Memo</title>
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#EBE6D2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161f" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<section id="needs-setup" hidden>
+  <header><h1>Memo</h1><a class="icon-btn" href="../">✕</a></header>
+  <p class="lede">Mine is not set up on this device yet.</p>
+  <p><a href="../">Open Mine</a> and enter the repo and token once; memo then uses them.</p>
+</section>
+
+<main id="memo" hidden>
+  <div class="topbar">
+    <div class="tb-side"></div>
+    <div class="tb-side end">
+      <button id="menu-btn" class="nav ic" aria-label="Settings and logs"
+              aria-haspopup="true" aria-expanded="false"></button>
+      <a class="nav ic" id="home" href="../" aria-label="Back to Mine"></a>
+    </div>
+  </div>
+  <div class="view" id="view">
+    <div class="recrow">
+      <span id="discard-slot"></span>
+      <button id="rec-btn" class="rec-btn" type="button" aria-label="Record"></button>
+      <span id="send-slot"></span>
+    </div>
+    <p class="rec-time" id="rec-time">00:00</p>
+    <p class="rec-note bad" id="rec-note" hidden></p>
+  </div>
+  <button class="sync" id="sync" type="button" title="Open the logs"></button>
+</main>
+
+<!-- Throwing a recording away asks first, once, unless told not to: Mine's one switch. -->
+<div class="modal ask" id="ask" hidden>
+  <div class="card">
+    <p class="ask-q">Discard the recording?</p>
+    <label class="ask-never"><input type="checkbox" id="ask-never"> don't ask again</label>
+    <div class="askrow">
+      <button type="button" class="ghost" id="ask-keep">keep</button>
+      <button type="button" class="danger" id="ask-discard">discard</button>
+    </div>
+  </div>
+</div>
+
+<div class="pop" id="menu-pop" hidden>
+  <div id="menu-body"></div>
+</div>
+
+<div class="centred panel" id="settings-panel" hidden>
+  <div class="pop-head">
+    <h2>Settings</h2><span class="spacer"></span>
+    <button class="ib" id="settings-close" type="button" title="Close" aria-label="Close"></button>
+  </div>
+  <div id="settings-body"></div>
+</div>
+
+<div class="centred panel" id="logs-panel" hidden>
+  <div class="pop-head">
+    <h2>Logs</h2><span class="spacer"></span>
+    <button class="ib" id="logs-close" type="button" title="Close" aria-label="Close"></button>
+  </div>
+  <div id="logs-body"></div>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

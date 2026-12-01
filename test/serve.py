@@ -131,8 +131,9 @@ def notes():
     return files
 
 
-# The tile screen reads no files of its own: what it needs is the config the seed writes anyway.
-FIXTURES = {"calendar": calendar, "notes": notes, "mine": lambda: []}
+# The tile screen and memo read no files of their own: what they need is the config the seed
+# writes anyway.
+FIXTURES = {"calendar": calendar, "notes": notes, "memo": lambda: [], "mine": lambda: []}
 
 PREFIX = "/__fixture/"
 

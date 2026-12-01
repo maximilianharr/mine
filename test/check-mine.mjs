@@ -305,7 +305,7 @@ eq('the setup screen offers a local folder where the browser has a picker',
   await ev(`!document.querySelector('#local').hidden`), true);
 
 const local = await ev(`(async () => {
-  const { pull, drain, write, remove } = await import('/shared/github.js');
+  const { pull, drain, write, remove, writeBinary } = await import('/shared/github.js');
   const { setConfig, allFiles, getFile } = await import('/shared/store.js');
   const { createSync } = await import('/shared/sync.js');
   const opfs = await navigator.storage.getDirectory();
@@ -360,6 +360,17 @@ const local = await ev(`(async () => {
   await put('notes/m.md', 'from git');
   out.pulled = await pull();
 
+  // A memo's audio: written to the folder byte for byte, and never read back into the mirror.
+  const audio = new Uint8Array(3000).map((_, i) => (i * 7) & 255);
+  await writeBinary('memo/audio/2026/12/2026-12-01-0815-abcd.webm', new Blob([audio], { type: 'audio/webm' }));
+  await drain();
+  let d = dir;
+  for (const p of ['memo', 'audio', '2026', '12']) d = await d.getDirectoryHandle(p);
+  const back = new Uint8Array(await (await (await d.getFileHandle('2026-12-01-0815-abcd.webm')).getFile()).arrayBuffer());
+  out.audio = back.length === audio.length && back.every((b, i) => b === audio[i]);
+  out.audioRead = await pull();
+  out.audioMirror = (await allFiles()).some(f => f.path.startsWith('memo/'));
+
   // The permission gone back to 'prompt': the line asks, and a click on it grants and syncs.
   const proto = FileSystemDirectoryHandle.prototype, q = proto.queryPermission;
   proto.queryPermission = async () => 'prompt';
@@ -389,6 +400,8 @@ ok('kept beside the file as a .conflict copy',
   local.calendar.some(n => /^b\.conflict-\d{8}\.md$/.test(n)), JSON.stringify(local.calendar));
 eq('and the file itself keeps what git brought', local.bMirror, 'b-from-git');
 eq('a file git brought in is read on the next refresh', local.pulled, { changed: 1, unchanged: false });
+eq('a queued recording is written to the folder byte for byte', local.audio, true);
+eq('and a following read mirrors nothing from it', [local.audioRead.changed, local.audioMirror], [0, false]);
 eq('without access the line asks for it, and says nothing else', local.asking,
   'folder access needed — click to allow');
 eq('a click on it grants and reads the folder', local.granted, 'in sync');

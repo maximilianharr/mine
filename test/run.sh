@@ -54,6 +54,7 @@ python3 "$HERE/serve.py" $PORT >/dev/null 2>&1 &
 SERVER=$!
 chromium --headless --no-sandbox --disable-gpu --hide-scrollbars --no-first-run \
   --disable-extensions --remote-debugging-port=9222 --user-data-dir="$PROFILE" \
+  --use-fake-device-for-media-stream --use-fake-ui-for-media-stream \
   about:blank >/dev/null 2>&1 &
 CHROME=$!
 
