@@ -149,7 +149,7 @@ const tapRow = async field => {
   await sleep(350);
 };
 const openRow = tapRow;
-// The pin and the person in the icon row show and hide their rows; nothing else does.
+// The pin and the person in the icon row put their line into typing, opening the chevron if shut.
 const showLine = async field => {
   await ev(`document.querySelector('#f-rows .quick [data-field="${field}"]').click()`);
   await sleep(350);
@@ -359,16 +359,15 @@ eq('the quick row is below the when row', await ev(
      .compareDocumentPosition(document.querySelector('#f-rows .quick')) & 4 ? 'after' : 'before'`),
   'after');
 
-eq('location and participants have no row until their icon shows one',
-  (await ev(FIELD_ROWS)).map(r => r.field), ['group', 'recurrence', 'alerts']);
 await showLine('location');
-eq('the pin shows the location row, open for typing, and lights', await ev(
+eq('the pin puts the location row into typing, and an empty one stays plain', await ev(
   `[!!document.querySelector('#f-rows .frow[data-field="location"] input'),
-    document.querySelector('#f-rows .quick [data-field="location"]').classList.contains('on'),
-    document.querySelector('#f-rows .quick [data-field="location"]').getAttribute('aria-pressed')]`),
-  [true, true, 'true']);
-await showLine('participants');
-await rowX('participants');
+    document.querySelector('#f-rows .quick [data-field="location"]').classList.contains('on')]`),
+  [true, false]);
+await showLine('location');
+eq('a second tap does not hide it', await ev(
+  `!!document.querySelector('#f-rows .frow[data-field="location"] input')`), true);
+await rowX('location');
 const rows0 = await ev(FIELD_ROWS);
 eq('five field rows, in canonical order, and no details row among them',
   rows0.map(r => r.field),
@@ -438,18 +437,23 @@ await openRow('location');
 await typeIn('location', 'Conference room 3B');
 await rowX('location');
 
-// The pin only shows and hides the row: a hidden location is still the entry's location.
-await showLine('location');
-eq('the pin again hides the row and goes out', await ev(
+// The chevron shows and hides the lines: a hidden location is still the entry's location, and
+// its pin lights because it holds one. A tap on the pin opens the chevron again, into typing.
+await expand(false);
+eq('a shut chevron hides a set location, its pin lit', await ev(
   `[!!document.querySelector('#f-rows .frow[data-field="location"]'),
+    !!document.querySelector('#f-rows .frow[data-field="participants"]'),
     document.querySelector('#f-rows .quick [data-field="location"]').classList.contains('on')]`),
-  [false, false]);
+  [false, false, true]);
 eq('and the value stays in the draft, in the icon\'s label', await ev(
   `document.querySelector('#f-rows .quick [data-field="location"]').getAttribute('aria-label')`),
   'Location: Conference room 3B');
 await showLine('location');
-eq('shown again, it holds the value', await ev(
-  `document.querySelector('#f-rows .frow[data-field="location"] input').value`), 'Conference room 3B');
+eq('the pin opens the chevron, stored, with the line in typing holding the value', await ev(
+  `[document.querySelector('#f-rows .quick .more').getAttribute('aria-expanded'),
+    document.querySelector('#f-rows .frow[data-field="location"] input').value]`),
+  ['true', 'Conference room 3B']);
+eq('stored like a chevron tap', await kv('calendar.popupExpanded'), true);
 await rowX('location');
 
 // Clicking a row's trashcan clears the field without opening it.
@@ -812,9 +816,9 @@ const quick = await ev(`(() => {
 eq('the row is the two flags, the stage, the five fields, then the chevron', quick.icons,
   ['All-day', 'Stage', 'Important', 'Category', 'Repeat', 'Alerts', 'Location', 'Participants',
     'Show the field names']);
-eq('the five fields: three an icon stands in for, two whose rows it shows', quick.fields,
+eq('the five fields', quick.fields,
   ['group', 'recurrence', 'alerts', 'location', 'participants']);
-eq('and a new entry has no row for location or participants until asked', quick.names,
+eq('and with the chevron shut a new entry has no row for location or participants', quick.names,
   ['title', 'when']);
 eq('all on one line', quick.oneLine, 1);
 
@@ -872,7 +876,8 @@ const named = await ev(`(() => ({
   quick: !!document.querySelector('#f-rows .quick')
 }))()`);
 eq('the chevron shows a line per icon, in the row\'s own order', named.rows,
-  ['title', 'when', 'chips', 'stage', 'group', 'recurrence', 'alerts']);
+  ['title', 'when', 'chips', 'stage', 'group', 'recurrence', 'alerts', 'location',
+    'participants']);
 eq('with all-day and important sharing the first', named.chips, ['All-day', 'Important']);
 eq('the stage line reads its stage as a word', named.stage, 'Todo');
 eq('and the icons are still there', named.quick, true);
@@ -2009,6 +2014,24 @@ const deskField = await ev(`(() => {
 })()`);
 ok('a desktop add field spans the three stages', deskField.above && Math.abs(deskField.left) <= 2
   && Math.abs(deskField.right) <= 2, JSON.stringify(deskField));
+// The `+` is a square as tall as the field, in the field's own fill and border, in both themes.
+for (const scheme of ['light', 'dark']) {
+  await viewport(900, scheme);
+  await sleep(150);
+  const plus = await ev(`(() => {
+    const i = document.querySelector('.kaddin'), b = document.querySelector('.kadd');
+    const ir = i.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const ic = getComputedStyle(i), bc = getComputedStyle(b);
+    return { w: Math.round(br.width), h: Math.round(br.height), ih: Math.round(ir.height),
+      top: Math.round(br.top - ir.top), bg: bc.backgroundColor === ic.backgroundColor,
+      clear: bc.backgroundColor === 'rgba(0, 0, 0, 0)',
+      border: bc.borderTopColor === ic.borderTopColor && bc.borderTopWidth === ic.borderTopWidth };
+  })()`);
+  ok(`the + is a square as tall as the field, in its fill and border, ${scheme}`,
+    plus.w === plus.h && plus.h === plus.ih && plus.top === 0 && plus.bg && !plus.clear
+    && plus.border, JSON.stringify(plus));
+}
+await viewport(900);
 await ev(`document.querySelector('#next').click()`);
 await sleep(400);
 const queued = await queueSize();

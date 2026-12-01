@@ -269,8 +269,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   display: flex; gap: .3rem; align-items: center;
   max-width: 78rem; margin-inline: auto; padding: .5rem .5rem 0;
 }
-.kaddin { flex: 1; min-width: 0; }
-.kadd { flex: none; width: 2rem; height: 2rem; }
+/* The `+` wears the field's own fill and border and is a square as tall as it, so the two read as
+   one control a step off the page in both themes. */
+.kaddin { flex: 1; min-width: 0; margin-top: 0; height: 2.75rem; }
+.kadd { width: 2.75rem; height: 2.75rem; background: var(--raise); border: 1px solid var(--line); }
 .kcards { display: flex; flex-direction: column; gap: .4rem; }
 .kcard {
   display: flex; gap: .45rem; padding: .5rem;

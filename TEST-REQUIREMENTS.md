@@ -246,7 +246,7 @@ computed colour against the two tokens rather than from a screenshot. That the *
 category, repeat, alerts, location, participants in that canonical order on a task and on an
 event alike, with **details not among them** — it is the body at the foot, and a details row
 appearing in the list is the body having been flattened into one; that **every one of the five
-has a row whether it is set or not** once the location and participants lines are shown; and that **setting one does not move its row** — the index
+has a row whether it is set or not** once the chevron is open; and that **setting one does not move its row** — the index
 of the row before and after filling it is the same — because a row that moves when it is filled
 loses the field as surely as a row that grows.
 
@@ -292,9 +292,14 @@ document order, since a row that merely looks right can still be the old one.
 
 **What the icons stand in for, and what they do not.** That the row carries all-day, the stage,
 important, the category, the repetition, the alerts, the location and the participants **and no
-names**. That a new entry has **no location or participants line** until the pin or the person is
-tapped, that the tap shows the line open for typing and lights the icon, that a second tap hides
-it again and that the value **stays in the draft** while hidden — the switch is display only. That a field icon is **lit when its field holds something**
+names**. That with the chevron shut there is **no location or participants line** — on a new
+entry and on one whose location and participants are set alike — and that opening the chevron
+shows both, set or not, after the alerts and before the body, and shutting it hides both again,
+the values **staying in the draft** while hidden — the chevron is display only. That a tap on the
+pin or the person with the chevron shut **opens the chevron**, stored like a chevron tap, and puts
+that line into typing; that with it open the tap puts the line into typing and **does not hide
+it**; and that the pin and the person light by their value, not by their line being on show — a
+tap on an empty one leaves it plain. That a field icon is **lit when its field holds something**
 and plain when it does not, its value being in the label alone — and that it lights **in its own
 field's colour**: the category's icon takes the background of the category it holds, read off
 the `--on` the popup hands the stylesheet, with the ball on it knocked out in something else, so
@@ -548,7 +553,10 @@ from the bounding boxes. That `+` and Enter each open the popup on a new task **
 typed text**, dated on the **first day of the selected sprint** — with a later sprint picked, not
 the current one — in `todo` on a desktop, and that the field is then empty. That with nothing
 typed it opens an empty new task. That with the pane docked at the bottom it is **still directly
-above the stages**. That closing the popup unsaved writes nothing.
+above the stages**. That closing the popup unsaved writes nothing. That the `+` is **square and
+exactly as tall as the field**, width, height and the field's height equal and their top edges
+equal, read from the bounding boxes; and that its computed background and border colour are the
+field's — `--raise` and `--line` — in both themes, and not transparent.
 
 **The kanban on a desktop.** That a column header has no `‹` `›` at all in either orientation,
 since every stage is on screen, and that **a card has none either** — the stage is changed by

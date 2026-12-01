@@ -39,7 +39,6 @@ let active = null;   // the row holding an inline input: { key }
 let popped = null;   // the key whose anchored popup is open
 let popAnchor = null;    // the selector of the icon or row it hangs off
 let justClosed = null;   // the key a dismissing tap just closed, so that tap cannot reopen it
-let shown = new Set();   // the line fields whose row is on show: display only, never written
 
 // ---- the fields behind the icons ------------------------------------------------------------
 
@@ -98,7 +97,6 @@ export function openEntry(occ) {
 function open(occ, scope, seed) {
   D = draft(occ, scope, seed);
   D.clean = snapshot(D);
-  shown = new Set(LINE_FIELDS.filter(k => FIELDS.find(f => f.k === k).set(D.v[k])));
   active = occ ? null : { key: 'title' };
   $('#popup').hidden = false;
   $('#f-msg').textContent = '';
@@ -222,14 +220,13 @@ $('#f-rows').addEventListener('keydown', e => {
 // and it is what makes closing a row keep what was typed without a save to press.
 
 // The title, the when, the icon row - and then, only when the chevron is open, a line per icon
-// naming what it holds. The location and the participants are lines while their icon shows them,
-// and the details always: a pin standing in for an address says only that there is one, which is
-// the thing a row of icons is for and these three are not.
+// naming what it holds, the location and the participants last among them - and the details
+// always: a markdown body is the one value a row of icons cannot carry.
 function fillForm() {
   iconRow();
   const rows = [titleRow(), whenRow(), quickRow()];
-  if (S.prefs.popupExpanded) rows.push(...namedRows());
-  rows.push(...fieldRows(LINE_FIELDS.filter(k => shown.has(k))), bodyBlock());
+  if (S.prefs.popupExpanded) rows.push(...namedRows(), ...fieldRows(LINE_FIELDS));
+  rows.push(bodyBlock());
   $('#f-rows').replaceChildren(...rows);
 }
 
@@ -538,8 +535,8 @@ function clearBtn(f) {
 }
 
 // One row of icons under the when, and the whole of the popup's small print: all-day, the
-// stage, important, the category, the repetition, the alerts, and the switches for the location
-// and participants lines, with no names beside them. The icons are one line at 320px where six named rows are most of a screen, and the popup is
+// stage, important, the category, the repetition, the alerts, the location and the participants,
+// with no names beside them. The icons are one line at 320px where six named rows are most of a screen, and the popup is
 // opened far more often to read an entry than to fill one in.
 //
 // **A tap on an icon is the tap on its row.** The two toggles flip where they stand, the stage
@@ -565,15 +562,15 @@ function quickRow() {
 // the ball on top is knocked out in whatever reads on that colour, so the icon carries the
 // category twice over and does not need a name beside it.
 //
-// The location and the participants are switches instead: lit while their row is on show, and a
-// tap shows the row, open for typing, or hides it. That is display only - a hidden row keeps its
-// value and the entry is saved with it.
+// The location and the participants have no popup: a tap on either opens the chevron, which is
+// where their lines are, and puts that line into typing. Their lines' showing is display only - a
+// shut chevron keeps the value and the entry is saved with it.
 function quickBtn(f) {
   const v = readField(f);
   const set = f.set(v);
   const line = LINE_FIELDS.includes(f.k);
   const b = iconBtn(f.ic, `${f.label}${set ? `: ${f.sum(v)}` : ''}`,
-    (line ? shown.has(f.k) : set || popped === f.k) ? 'on' : '');
+    set || popped === f.k ? 'on' : '');
   b.dataset.field = f.k;
   if (f.k === 'group' && D.v.group) {
     const c = colorOf(D.v.group);
@@ -582,14 +579,15 @@ function quickBtn(f) {
   } else {
     b.style.setProperty('--on', 'var(--link)');
   }
-  if (line) b.setAttribute('aria-pressed', String(shown.has(f.k)));
-  b.addEventListener('click', () => line ? toggleLine(f.k) : openField(f, 'quick'));
+  b.addEventListener('click', () => line ? openLine(f.k) : openField(f, 'quick'));
   return b;
 }
 
-function toggleLine(key) {
-  if (shown.delete(key)) return redraw();
-  shown.add(key);
+function openLine(key) {
+  if (!S.prefs.popupExpanded) {
+    S.prefs.popupExpanded = true;
+    setKV('calendar.popupExpanded', true);
+  }
   openRow(key);
 }
 

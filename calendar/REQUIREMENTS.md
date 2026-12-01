@@ -482,11 +482,13 @@ nothing else. A set row reads as a value; an unset one reads as an invitation.
 - a pin for **location**;
 - a person for **participants**.
 
-The last two rows are **shown only while their icon in the quick row is on**. That is display
-alone and is never written to the entry: a popup opens with the row of each one that is set
-showing, a tap on the pin or the person shows its row — open for typing — or hides it, and a
-hidden row keeps its value. A new entry so opens on its title, its when and its details, with no
-two empty lines between them that most entries never fill.
+The last two rows are **shown only while the chevron is open**, like every other line under it,
+set or not. That is display alone and is never written to the entry: with the chevron shut a set
+location or participant list is the lit pin or person and nothing more, and a hidden row keeps its
+value. A tap on the pin or the person opens the chevron — remembered, exactly as tapping the
+chevron is — and puts that row into typing. With the chevron shut a new entry so opens on its
+title, its when and its details, with no two empty lines between them that most entries never
+fill.
 
 The sixth, **details**, is not a row: it is the body, and it is drawn in full at the foot of the
 popup — described below. A markdown body is the one value that cannot be read on one line, so a
@@ -582,20 +584,23 @@ the stage, `!`, the category, the repetition, the alerts, the location and the p
 names, one line at 320px. Six named rows are most of a phone screen, and the popup is opened to read an entry far
 more often than to fill one in.
 
-Details is **not** in it. The location and the participants are, but **not in place of their
-lines**: a pin standing in for an address says only that there is one. Their icons are switches
-that show and hide their lines, lit while the line is on show, whether the chevron is open or
-shut.
+Details is **not** in it. The location and the participants are, and like every other icon theirs
+**light when their field holds something** — a pin standing in for an address says only that
+there is one, and the address itself is a line under the chevron with the rest. They are not
+switches: one way to show the lines, the chevron, keeps the popup looking the same whichever
+fields an entry happens to have.
 
 **A tap on an icon is the tap on its row.** All-day and important flip where they stand, the
 stage cycles, and the category, the repetition and the alerts open exactly the popup their line
-opens — anchored under the icon that was tapped. The pin and the person are the exception, and
-show or hide their lines instead. So the chevron changes what is written down,
-never what anything does.
+opens — anchored under the icon that was tapped. The pin and the person have no popup, their
+control being a line's input: a tap on either **opens the chevron if it is shut and puts that
+line into typing**, and with the chevron already open it does the second alone — it never hides
+the line. So the chevron changes what is written down, never what anything does.
 
 **The chevron at the end of the row shows the names**, as lines beneath it, in the order the
 icons are in: `24h` and `!` as two chips on one line, then the stage reading `Todo`, `Doing` or
-`Done`, then the category, the repetition and the alerts. The icons stay above them — a field
+`Done`, then the category, the repetition, the alerts, the location and the participants, and
+then the body, which is there either way. The icons stay above them — a field
 having two ways in is already true of a grid line and a kanban card, and the row is where the
 chevron lives. **It is remembered per device**, like the board's orientation: someone who wants
 the names wants them every time. It is both the way out and the way back in, which is the rule
@@ -854,6 +859,12 @@ phone, the full width of a stacked board. It belongs to the board, not to the pa
 field does not. There is one field rather than a `+` per column because a title is the first
 thing known about a task and its stage the least: three buttons made you pick a column before
 you had said what it was for.
+
+**The `+` is a square as tall as the field**, its side the field's height so the two line up top
+and bottom, and it wears **the field's own fill and border** — `--raise` behind it and a `--line`
+edge, at the field's radius. A bare glyph beside a filled box read as part of the page and not as
+a button; in the field's dress it is one control with the box it submits, a step off the page in
+both themes. It is not lit, and it is not green: it is the ink-coloured `+` on that fill.
 
 ### Vertical and horizontal
 
