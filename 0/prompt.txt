@@ -1,0 +1,37 @@
+/grill-me I want to extract todos from the unprocessed audio files which are uploaded. First thing to do is to check /meme/audio for audio files without transcription. Then transcribe them and save as same file name but with .md extension. Then another tool / AI skill shall process it and derive from the text if there is a task in the recording. In the end I want to have a list of derived icons (e.g. calendar event entries) which I can approve and then they get saved in the calendar. In the future I would want more things like diary entries, memories linked to friends etc. but for now lets implement the MVP, which is tasks in the calendar. I do not have a clear view yet, so I'm eager for your input and suggestions. I know that this cannot easily run in browser as AI is involved, so I would be fine to run it e.g. here in claude code as skill. But if there is an easier way, I'm also very keen on hearing it.
+
+---
+
+A, terminal is fine, but not with step 4 and 5, that is to tedious. I want to fire the command on a laptop, e.g. via cronjob and leave. And whenever I have time review them using B with the inbox any time I want. That is a super nice MVP already, fire ```/memo``` in the morning and review on the way to the office in the train on my phone. The proposals can be the raw markdown files in the format of e.g. the calendar and in the future diaries etc. This removes the introduction of new proposal format. A new app screen and inbox app would be nice though, could also be integrated in memo app, e.g. inbox icon in top row on the left
+
+---
+
+yes, fine, but let the user edit, but without reusing calendar entry popup etc to avoid reusing code. We have a global markdown editor, let the user use this one. I know that this could yield issues if he breaks date format in frontmatter, but that is fine. The user must be aware. Add an 'edit' pen button for proposals which opens this markdown editor
+
+---
+
+yes, raw textarea with YAML guard, keep it in memo
+
+---
+
+local whisper.cpp with medium, I speak German and English
+
+---
+
+yes, frontmatter as state, update the doc
+
+---
+
+yes, events and tasks both, no date = recording day
+
+---
+
+yes, script plus claude -p, systemd timer
+
+---
+
+yes, disk for approve, discard prompt, no transcript view
+
+---
+
+yes, start with docs, then commit. Then next task, commit again. At the end commit and push and I will test on browser and phone and provide feedback.
