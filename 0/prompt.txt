@@ -1,0 +1,1 @@
+switch to large-v3-turbo and rerun the transcription
