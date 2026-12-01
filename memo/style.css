@@ -1,5 +1,5 @@
 /* Memo. Loaded after ../style.css, which carries the header, the sync line, the ask prompt and
-   the panels; only the button, its three states and the pulse are here. */
+   the panels; only the button, its three states and the pulse, and the inbox, are here. */
 
 body { padding-bottom: env(safe-area-inset-bottom); }
 #memo { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
@@ -28,3 +28,22 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 
 .rec-time { margin: 0; font-family: var(--mono); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .rec-note { margin: 0; max-width: 20rem; font-size: .85rem; text-align: center; }
+
+/* The badge's colour is the calendar's today, which only the calendar's sheet defines. */
+:root { --today: var(--link); }
+
+/* The inbox: one row a proposal, in place of the button. Hairlines, nothing filled. */
+.inbox { flex: 1; width: 100%; max-width: 34rem; margin: 0 auto; padding: .5rem 1rem; box-sizing: border-box; }
+.inbox .empty { margin: 3rem 0; text-align: center; color: var(--muted); }
+.prop { padding: .7rem 0; border-bottom: 1px solid var(--line); }
+.prop-head { display: flex; align-items: baseline; gap: .6rem; }
+.prop-title { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.prop-when { flex: none; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prop-body { font-size: .9rem; overflow-wrap: anywhere; }
+.prop-body > :first-child { margin-top: .3rem; }
+.prop-body > :last-child { margin-bottom: 0; }
+.prop-acts { display: flex; justify-content: flex-end; gap: .6rem; margin-top: .3rem; }
+
+.raw { width: min(40rem, calc(100vw - 1.5rem)); }
+.raw .body-in { height: min(60dvh, 30rem); resize: none; white-space: pre; overflow: auto; }
+.raw-note { margin: .4rem 0 0; font-size: .85rem; }

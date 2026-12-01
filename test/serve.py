@@ -131,9 +131,27 @@ def notes():
     return files
 
 
-# The tile screen and memo read no files of their own: what they need is the config the seed
-# writes anyway.
-FIXTURES = {"calendar": calendar, "notes": notes, "memo": lambda: [], "mine": lambda: []}
+# Memo's inbox: two calendar proposals, listed out of date order, and a file with no title, which
+# must still show as something. The dates are fixed: nothing here is placed on a grid.
+MEMO = [
+    ("inbox/calendar/2026/12/2026-12-08-1300-zahn.md",
+     'title: Zahnarzt\ntype: event\nstart: "2026-12-08T13:00:00Z"\nend: "2026-12-08T14:00:00Z"\n'
+     'source: memo/audio/2026/12/2026-12-01-0812-ab12.md', '„Zahnarzt Dienstag um 14 Uhr"'),
+    ("inbox/calendar/2026/12/2026-12-04-0000-reif.md",
+     "title: Reifenwechsel buchen\ntype: task\nstart: 2026-12-04\nstage: todo\n"
+     "source: memo/audio/2026/12/2026-12-01-0812-ab12.md",
+     '„Ich muss bis Freitag noch den Reifenwechsel buchen"'),
+    ("inbox/diary/2026/12/2026-12-01-0812-dxyz.md", "mood: good", "A walk by the river."),
+]
+
+
+def memo():
+    return [{"path": p, "oid": "m%d" % i, "text": "---\n%s\n---\n\n%s\n" % (fm, body)}
+            for i, (p, fm, body) in enumerate(MEMO)]
+
+
+# The tile screen reads no files of its own: what it needs is the config the seed writes anyway.
+FIXTURES = {"calendar": calendar, "notes": notes, "memo": memo, "mine": lambda: []}
 
 PREFIX = "/__fixture/"
 

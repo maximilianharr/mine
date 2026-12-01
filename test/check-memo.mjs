@@ -167,4 +167,103 @@ eq('on iOS, hiding the page while recording pauses it, with the trashcan and the
   [hid.label, hid.trash, hid.disk], ['Resume', true, true]);
 await click('#discard-slot button');
 
+// ---- 5. the inbox ----------------------------------------------------------------------------
+// A fresh seed: section 3 switched the discard prompt off, and this section wants it on.
+
+const ops = () => ev(`(async () => {
+  const db = await new Promise(res => { const r = indexedDB.open('mine', 1); r.onsuccess = () => res(r.result); });
+  return new Promise(res => {
+    const q = db.transaction('queue', 'readonly').objectStore('queue').getAll();
+    q.onsuccess = () => res(q.result.map(i => [i.op, i.path, i.text ?? null]));
+  });
+})()`);
+const badge = () => ev(`document.querySelector('#inbox-btn .fcount')?.textContent ?? null`);
+const rows = () => ev(`[...document.querySelectorAll('#inbox .prop')].map(r => [
+  r.querySelector('.prop-title').textContent, r.querySelector('.prop-when').textContent,
+  r.querySelector('.prop-body').textContent.trim()])`);
+const rowBtn = (i, label) => click(`#inbox .prop:nth-child(${i}) [aria-label="${label}"]`);
+const fileText = path => ev(`(async () => {
+  const db = await new Promise(res => { const r = indexedDB.open('mine', 1); r.onsuccess = () => res(r.result); });
+  return new Promise(res => {
+    const q = db.transaction('files', 'readonly').objectStore('files').get('${path}');
+    q.onsuccess = () => res(q.result?.text ?? null);
+  });
+})()`);
+
+const REIF = 'inbox/calendar/2026/12/2026-12-04-0000-reif.md';
+const ZAHN = 'inbox/calendar/2026/12/2026-12-08-1300-zahn.md';
+const DIARY = 'inbox/diary/2026/12/2026-12-01-0812-dxyz.md';
+
+await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Berlin' });
+await viewport(360);
+await seed('memo', { 'mine.dateFormat': 'dd.mm.yyyy' });
+await open();
+eq('the inbox badge counts the proposals', await badge(), '3');
+await click('#rec-btn');
+await sleep(400);
+ok('the inbox button is disabled while recording', await ev(`document.querySelector('#inbox-btn').disabled`));
+await click('#rec-btn');
+ok('and while paused', await ev(`document.querySelector('#inbox-btn').disabled`));
+await click('#discard-slot button');
+await click('#ask-discard');
+await sleep(300);
+ok('and enabled again at idle', !await ev(`document.querySelector('#inbox-btn').disabled`));
+
+for (const scheme of ['light', 'dark']) {
+  await viewport(320, scheme);
+  await open();
+  await click('#inbox-btn');
+  eq(`inbox ${scheme} 320px: nothing scrolls sideways`, await ev(`document.documentElement.scrollWidth
+    - document.documentElement.clientWidth`), 0);
+  await shoot(`memo-inbox-${scheme}`);
+}
+await viewport(360);
+await open();
+await click('#inbox-btn');
+ok('the inbox button shows the list in place of the recorder', await shown('#inbox') && !await shown('#view'));
+eq('each proposal shows its title, its date (and time) and its quoted body, in date order, the untitled one by its name',
+  await rows(), [
+    ['Reifenwechsel buchen', '04.12.2026', '„Ich muss bis Freitag noch den Reifenwechsel buchen"'],
+    ['Zahnarzt', '08.12.2026 14:00', '„Zahnarzt Dienstag um 14 Uhr"'],
+    ['2026-12-01-0812-dxyz.md', '', 'A walk by the river.']]);
+
+const reifText = await fileText(REIF);
+await rowBtn(1, 'Take');
+await sleep(300);
+eq('the disk moves the proposal: the same text at the path without inbox/, and the inbox path deleted',
+  await ops(), [['put', REIF.slice(6), reifText], ['del', REIF, null]]);
+eq('the row goes, and one from the badge', [(await rows()).length, await badge()], [2, '2']);
+
+await rowBtn(1, 'Discard');
+ok('the trashcan asks first', await shown('#ask')
+  && await ev(`document.querySelector('#ask-q').textContent`) === 'Discard the proposal?');
+await click('#ask-discard');
+await sleep(300);
+eq('and on discard queues only the delete', (await ops()).slice(2), [['del', ZAHN, null]]);
+
+await rowBtn(1, 'Edit');
+ok('the pen opens the raw file', await shown('#raw')
+  && await ev(`document.querySelector('#raw-text').value`) === await fileText(DIARY));
+await ev(`document.querySelector('#raw-text').value = '---\\nmood: [good\\n---\\nbroken\\n'`);
+await click('#raw-save');
+await sleep(200);
+ok('frontmatter that does not parse is refused, with the panel still open', await shown('#raw')
+  && await shown('#raw-note'), await ev(`document.querySelector('#raw-note').textContent`));
+eq('and nothing queued', (await ops()).length, 3);
+const edited = '---\ntitle: A walk\nmood: good\n---\n\nA walk by the river.\n';
+await ev(`document.querySelector('#raw-text').value = ${JSON.stringify(edited)}`);
+await click('#raw-save');
+await sleep(300);
+ok('a good edit closes the panel', !await shown('#raw'));
+eq('and queues the new text at the inbox path', (await ops()).slice(3), [['put', DIARY, edited]]);
+eq('the row shows the new title', (await rows())[0][0], 'A walk');
+
+await rowBtn(1, 'Take');
+await sleep(300);
+eq('with nothing left the list says so', await ev(`document.querySelector('#inbox').textContent.trim()`),
+  'Nothing to review.');
+eq('and the badge is gone', await badge(), null);
+await click('#inbox-btn');
+ok('the inbox button again goes back to the recorder', await shown('#view') && !await shown('#inbox'));
+
 report('memo');

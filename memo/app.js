@@ -1,10 +1,13 @@
 // Memo: one button that records, pauses and resumes; a trashcan and a disk while paused. A sent
-// memo is the audio as recorded, queued for the repo under memo/audio/. What it becomes after
-// that - a transcript, a summary - is not this app's concern.
-import { getConfig } from '../shared/store.js';
-import { writeBinary } from '../shared/github.js';
+// memo is the audio as recorded, queued for the repo under memo/audio/. The laptop pipeline
+// (pipeline/run.py) transcribes it and proposes calendar entries under inbox/, which the inbox
+// here takes into the calendar or throws away.
+import { getConfig, allFiles } from '../shared/store.js';
+import { writeBinary, write, remove } from '../shared/github.js';
+import { parse } from '../shared/md.js';
+import { render } from '../shared/markdown.js';
 import { createSync, renderLogs } from '../shared/sync.js';
-import { loadPrefs, applyTheme, setPref, THEMES, DATE_FORMATS } from '../shared/prefs.js';
+import { loadPrefs, applyTheme, setPref, formatDate, THEMES, DATE_FORMATS } from '../shared/prefs.js';
 import {
   $, el, icon, iconBtn, addIcons, openPop, openCentred, closePops, registerPops, row, choose, toggle
 } from '../shared/ui.js';
@@ -12,7 +15,9 @@ import { dockable } from '../shared/drag.js';
 
 addIcons({
   rec:   { d: 'M8 4.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z' },     // a dot, filled
-  pause: { d: 'M5.8 4v8M10.2 4v8', stroke: 2 }
+  pause: { d: 'M5.8 4v8M10.2 4v8', stroke: 2 },
+  // A tray: the proposals waiting to be taken or thrown away.
+  inbox: { d: 'M2.5 9.2 4.4 3.5h7.2l1.9 5.7v3.8h-11zM2.5 9.2h3.3l.8 1.6h2.8l.8-1.6h3.3', stroke: 1.3 }
 });
 
 // Opus where the browser has it (Chrome, Safari 18.4+), AAC in MP4 on older iOS.
@@ -59,13 +64,15 @@ function draw() {
   $('#discard-slot').replaceChildren(...paused ? [side('trash', 'Discard', 'bad', askDiscard)] : []);
   $('#send-slot').replaceChildren(...paused ? [side('disk', 'Send', 'save', send)] : []);
   $('#rec-time').textContent = clock(elapsed());
+  $('#inbox-btn').disabled = R.state !== 'idle';
 }
 
-function side(name, label, cls, fn) {
-  const b = iconBtn(name, label, `side ${cls}`);
+function act(name, label, cls, fn) {
+  const b = iconBtn(name, label, cls);
   b.addEventListener('click', fn);
   return b;
 }
+const side = (name, label, cls, fn) => act(name, label, `side ${cls}`, fn);
 
 const note = text => { $('#rec-note').textContent = text; $('#rec-note').hidden = !text; };
 
@@ -148,22 +155,30 @@ const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.u
 document.addEventListener('visibilitychange', () => { if (document.hidden && IOS) pause(); });
 
 // ---- discarding ----------------------------------------------------------------------------
-// The trashcan, and ⌂ while a memo is in hand, ask once unless Mine's switch says not to.
-// `then` is what follows a discard: nothing for the trashcan, leaving for ⌂.
+// The trashcan, ⌂ while a memo is in hand, and a proposal's trashcan ask once unless Mine's
+// switch says not to. `onDiscard` is what a discard does.
 
-let then = null;
+let onDiscard = null;
 
-function askDiscard(after = null) {
-  then = typeof after === 'function' ? after : null;
+function ask(question, fn) {
+  onDiscard = fn;
   if (!prefs.confirmDiscard) return discard();
+  $('#ask-q').textContent = question;
   $('#ask-never').checked = false;
   $('#ask').hidden = false;
 }
 
-async function discard() {
+// `after` is what follows throwing the recording away: nothing for the trashcan, leaving for ⌂.
+function askDiscard(after = null) {
+  ask('Discard the recording?', async () => {
+    await stop();
+    if (typeof after === 'function') after();
+  });
+}
+
+function discard() {
   $('#ask').hidden = true;
-  await stop();
-  then?.();
+  return onDiscard();
 }
 
 $('#ask-keep').addEventListener('click', () => { $('#ask').hidden = true; });
@@ -182,6 +197,113 @@ $('#home').addEventListener('click', e => {
   pause();
   askDiscard(() => { location.href = $('#home').href; });
 });
+
+// ---- the inbox -----------------------------------------------------------------------------
+// Every file under inbox/ is a proposal at the path it will have once taken, with inbox/ in
+// front. Taking is a move to the path without the prefix; nothing here knows what a proposal is.
+
+const INBOX = 'inbox/';
+let props = [];
+
+const pad = n => String(n).padStart(2, '0');
+
+// A bare date is a calendar day; a timestamp is an instant, shown in local time.
+function when(start) {
+  if (!start) return '';
+  const s = String(start);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return formatDate(s, prefs.dateFormat);
+  const d = new Date(s);
+  if (isNaN(d)) return s;
+  const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${formatDate(key, prefs.dateFormat)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+// A file whose frontmatter does not parse is still listed, by its name, so it can be fixed or
+// thrown away.
+function read(f) {
+  let data = {}, body = f.text;
+  try { ({ data, body } = parse(f.text)); } catch { /* listed by its name */ }
+  return { path: f.path, text: f.text, data, body };
+}
+
+const nameOf = p => p.data.title ? String(p.data.title) : p.path.split('/').pop();
+
+async function loadInbox() {
+  props = (await allFiles(INBOX)).map(read).sort((a, b) =>
+    String(a.data.start ?? '\uffff').localeCompare(String(b.data.start ?? '\uffff'))
+      || a.path.localeCompare(b.path));
+  const btn = $('#inbox-btn');
+  btn.querySelector('.fcount')?.remove();
+  btn.setAttribute('aria-label', props.length ? `Inbox — ${props.length} waiting` : 'Inbox');
+  if (props.length) btn.append(el('span', 'fcount', String(props.length)));
+  if (!$('#inbox').hidden) drawInbox();
+}
+
+function drawInbox() {
+  if (!props.length) return $('#inbox').replaceChildren(el('p', 'empty', 'Nothing to review.'));
+  $('#inbox').replaceChildren(...props.map(p => {
+    const row = el('div', 'prop');
+    row.dataset.path = p.path;
+    const head = el('div', 'prop-head');
+    head.append(el('span', 'prop-title', nameOf(p)), el('span', 'prop-when', when(p.data.start)));
+    const body = el('div', 'prop-body');
+    body.append(render(p.body));
+    const acts = el('div', 'prop-acts');
+    acts.append(act('trash', 'Discard', 'bad', () => drop(p)), act('pen', 'Edit', '', () => edit(p)),
+      act('disk', 'Take', 'save', () => take(p)));
+    row.append(head, body, acts);
+    return row;
+  }));
+}
+
+function showInbox(on) {
+  $('#inbox').hidden = !on;
+  $('#view').hidden = on;
+  $('#inbox-btn').setAttribute('aria-pressed', String(on));
+  if (on) drawInbox();
+}
+
+async function take(p) {
+  await write(p.path.slice(INBOX.length), p.text);
+  await remove(p.path);
+  await loadInbox();
+  sync.push(`memo: take ${nameOf(p)}`);
+}
+
+function drop(p) {
+  ask('Discard the proposal?', async () => {
+    await remove(p.path);
+    await loadInbox();
+    sync.push(`memo: drop ${nameOf(p)}`);
+  });
+}
+
+let editing = null;
+
+function edit(p) {
+  closePops();
+  editing = p;
+  $('#raw-name').textContent = nameOf(p);
+  $('#raw-text').value = p.text;
+  $('#raw-note').hidden = true;
+  openCentred($('#raw'));
+}
+
+$('#raw-save').addEventListener('click', async () => {
+  const text = $('#raw-text').value;
+  try { parse(text); } catch (err) {
+    $('#raw-note').textContent = `The frontmatter does not parse: ${err.reason || err.message}`;
+    $('#raw-note').hidden = false;
+    return;
+  }
+  const p = editing;
+  closePops();
+  await write(p.path, text);
+  await loadInbox();
+  sync.push(`memo: edit ${nameOf(read({ path: p.path, text }))}`);
+});
+$('#raw-close').addEventListener('click', closePops);
+$('#inbox-btn').addEventListener('click', () => showInbox($('#inbox').hidden));
 
 // ---- the hamburger: settings and logs ------------------------------------------------------
 
@@ -226,14 +348,14 @@ $('#logs-close').addEventListener('click', closePops);
 $('#sync').addEventListener('click', openLogs);
 
 for (const [id, name] of [['#menu-btn', 'menu'], ['#home', 'house'], ['#settings-close', 'x'],
-  ['#logs-close', 'x']])
+  ['#logs-close', 'x'], ['#inbox-btn', 'inbox'], ['#raw-save', 'disk'], ['#raw-close', 'x']])
   $(id).append(icon(name));
 
 // ---- sync and boot -------------------------------------------------------------------------
 
-const sync = createSync({ line: $('#sync'), hint: ' — tap for details' });
+const sync = createSync({ line: $('#sync'), hint: ' — tap for details', onPulled: loadInbox });
 
-registerPops(['#menu-pop', '#settings-panel', '#logs-panel']);
+registerPops(['#menu-pop', '#settings-panel', '#logs-panel', '#raw']);
 
 prefs = await loadPrefs();
 applyTheme(prefs.theme);
@@ -244,6 +366,7 @@ if (!await getConfig()) {
   $('#memo').hidden = false;
   dockable($('.topbar'), prefs.barPosition, pos => { prefs.barPosition = pos; });
   draw();
+  await loadInbox();
   await sync.refresh();
   addEventListener('focus', sync.refresh);
 }

@@ -113,7 +113,7 @@ changed something (`onPulled`). The badge is its length.
   impossible — is overwritten.
 - **Throw away** is `remove(path)` and `sync.push('memo: drop <title>')`, behind the discard prompt
   that reads `mine.confirmDiscard`.
-- **The pen** opens `#raw`, a full-screen panel holding one monospace `<textarea>` with the file's
+- **The pen** opens `#raw`, a centred panel holding one monospace `<textarea>` with the file's
   text, a disk and an `x`. The disk runs `parse()` on the text: if it throws, a line in the panel
   says the frontmatter does not parse and the panel stays open; otherwise `write(path, text)` and
   `sync.push('memo: edit <title>')`. `parse()` is the only check. The panel is memo's own until a
@@ -144,7 +144,7 @@ the app already copes with commits made elsewhere.
    out. The answer is a JSON array of `{ title, type, start, end?, important?, location?, quote }`.
    Each item is checked (`title` non-empty, `type` `task` or `event`, `start` a date or a
    timestamp) and written to `inbox/calendar/YYYY/MM/<start>-xxxx.md` with `stage: todo` for a
-   task, `source`, and the quote as a `> ` line in the body. Every scalar is written as a JSON
+   task, `source`, and the quote in quotation marks as the body (Mine's renderer has no blockquotes). Every scalar is written as a JSON
    string, which is valid YAML, so nothing the model says can break the frontmatter. Then the
    transcript gets `extracted`, and the proposals and the stamp are **one commit**,
    `memo: N proposal(s) from <name>`, so a crash cannot leave proposals whose transcript says it

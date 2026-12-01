@@ -125,7 +125,7 @@ The pipeline only ever adds files, so it never collides with what you do in the 
 ```
 
 **The inbox button** in the header opens a list in place of the record button, and pressing it
-again, or ⌂, goes back to the recorder. It is disabled while a memo is being recorded or is
+again goes back to the recorder. It is disabled while a memo is being recorded or is
 paused. Its badge is the number of proposals waiting; with none it has no badge, and the list
 says *Nothing to review.*
 

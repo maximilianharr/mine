@@ -22,7 +22,9 @@
 
 <main id="memo" hidden>
   <div class="topbar">
-    <div class="tb-side"></div>
+    <div class="tb-side">
+      <button id="inbox-btn" class="nav ic" type="button" aria-label="Inbox"></button>
+    </div>
     <div class="tb-side end">
       <button id="menu-btn" class="nav ic" aria-label="Settings and logs"
               aria-haspopup="true" aria-expanded="false"></button>
@@ -38,13 +40,14 @@
     <p class="rec-time" id="rec-time">00:00</p>
     <p class="rec-note bad" id="rec-note" hidden></p>
   </div>
+  <div class="inbox" id="inbox" hidden></div>
   <button class="sync" id="sync" type="button" title="Open the logs"></button>
 </main>
 
 <!-- Throwing a recording away asks first, once, unless told not to: Mine's one switch. -->
 <div class="modal ask" id="ask" hidden>
   <div class="card">
-    <p class="ask-q">Discard the recording?</p>
+    <p class="ask-q" id="ask-q">Discard the recording?</p>
     <label class="ask-never"><input type="checkbox" id="ask-never"> don't ask again</label>
     <div class="askrow">
       <button type="button" class="ghost" id="ask-keep">keep</button>
@@ -71,6 +74,17 @@
     <button class="ib" id="logs-close" type="button" title="Close" aria-label="Close"></button>
   </div>
   <div id="logs-body"></div>
+</div>
+
+<!-- A proposal as raw text: frontmatter and body, nothing checked but that the YAML parses. -->
+<div class="centred panel raw" id="raw" hidden>
+  <div class="pop-head">
+    <h2 id="raw-name"></h2><span class="spacer"></span>
+    <button class="ib save" id="raw-save" type="button" title="Save" aria-label="Save"></button>
+    <button class="ib" id="raw-close" type="button" title="Close" aria-label="Close"></button>
+  </div>
+  <textarea class="body-in" id="raw-text" spellcheck="false" aria-label="The file, raw"></textarea>
+  <p class="bad raw-note" id="raw-note" hidden></p>
 </div>
 
 <div class="scrim" id="scrim" hidden></div>

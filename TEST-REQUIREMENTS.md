@@ -752,7 +752,7 @@ assertion the tile screen's checks ask for.
 It checks that a recording without a transcript gets one with `audio`, `language` and
 `transcribed`, and one with a transcript is left alone; that the stub's proposals land at
 `inbox/calendar/YYYY/MM/<start>-xxxx.md` with `stage: todo` on a task only, `source`, and the
-quote in the body; that a title full of quotes and colons still parses as YAML; that the
+quote as the body; that a title full of quotes and colons still parses as YAML; that the
 transcript is stamped `extracted` in the same commit as its proposals; that a second run does
 nothing; that an answer that is not JSON leaves that transcript unstamped and the run exits
 non-zero; that the recording start handed to the extractor is in Europe/Berlin; and that
