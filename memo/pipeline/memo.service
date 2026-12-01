@@ -1,0 +1,12 @@
+# Memo's pipeline as a systemd user service, started by memo.timer. Install:
+#   ln -s ~/ws/mine/memo/pipeline/memo.{service,timer} ~/.config/systemd/user/
+#   systemctl --user daemon-reload && systemctl --user enable --now memo.timer
+# Its output is in `journalctl --user -u memo`.
+[Unit]
+Description=Memo: transcribe recordings and propose calendar entries
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A login shell, so PATH has claude and whisper-cli wherever they were installed.
+ExecStart=/bin/bash -lc 'exec python3 %h/ws/mine/memo/pipeline/run.py'

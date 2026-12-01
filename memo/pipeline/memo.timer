@@ -1,0 +1,10 @@
+# Daily at 06:30. Persistent: a laptop asleep at 06:30 runs it on waking instead of skipping.
+[Unit]
+Description=Memo pipeline, daily
+
+[Timer]
+OnCalendar=*-*-* 06:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

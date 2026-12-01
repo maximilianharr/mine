@@ -49,6 +49,7 @@ if [ ${#SUITES[@]} -eq 0 ]; then
 fi
 
 node "$HERE/unit.mjs" || exit 1
+python3 "$HERE/pipeline.py" || exit 1
 
 python3 "$HERE/serve.py" $PORT >/dev/null 2>&1 &
 SERVER=$!
