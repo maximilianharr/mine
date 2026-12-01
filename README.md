@@ -34,6 +34,10 @@ Pages. To run it locally, `python3 -m http.server` in this folder and open the p
 `test/run.sh` runs the model checks in node and the rest in a headless browser, and installs
 nothing either.
 
+Voice memos are processed on the laptop: `python3 memo/pipeline/run.py` (add `--dry-run` to
+only print) transcribes new recordings in `~/ws/mine-data` and proposes calendar entries into the
+memo inbox. Setup is in [memo/TECHNICAL-REQUIREMENTS.md](memo/TECHNICAL-REQUIREMENTS.md#the-pipeline).
+
 Data lives in a **separate private repo**, never in this one. The token is entered once in the
 app, stored on the device, and scoped so it can only touch that data repo.
 
