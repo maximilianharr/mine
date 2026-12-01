@@ -1,0 +1,1 @@
+ok great, now also fix the calendar suite crash at test/check-calendar.mjs:2250 (cblock is null in the drag-to-bottom-of-day test).
