@@ -1,6 +1,7 @@
 import { APPS } from './shared/apps.js';
+import { getConfig, apiBase } from './shared/store.js';
 
-const VERSION = '2026-12-01.1';
+const VERSION = '2026-12-01.2';
 const CACHE = `mine-${VERSION}`;
 
 const SHELL = [
@@ -41,6 +42,20 @@ self.addEventListener('fetch', e => {
       if (r.ok) caches.open(CACHE).then(c => c.put(e.request, r.clone()));
       return r;
     }).catch(() => cached);
-    return cached || network;
+    return narrow(await (cached || network));
   })());
 });
+
+// The pages' own CSP allows any https host, since it cannot know the one chosen at setup. Both
+// policies are enforced, so this header narrows it to the host this device uses — none at all in
+// local mode. With nothing stored there is no header: setup must reach whatever host it is given.
+// The trailing slash makes `/api/v3` a path prefix rather than one exact URL.
+async function narrow(res) {
+  if (!res?.headers.get('content-type')?.includes('text/html')) return res;
+  const cfg = await getConfig();
+  if (!cfg) return res;
+  const headers = new Headers(res.headers);
+  headers.set('Content-Security-Policy',
+    `connect-src 'self'${cfg.mode === 'local' ? '' : ` ${apiBase(cfg.host)}/`}`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}

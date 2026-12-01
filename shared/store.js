@@ -33,6 +33,19 @@ export const setKV = (k, v) => run('kv', 'readwrite', s => s.put(v, k));
 export const getConfig = () => getKV('config');
 export const setConfig = c => setKV('config', c);
 
+// The host a repo is browsed at, from what was typed into setup: empty is github.com, and a
+// pasted URL is cut down to its hostname.
+export const hostOf = s => {
+  s = (s || '').trim().toLowerCase();
+  return s ? new URL(s.includes('://') ? s : `https://${s}`).hostname : 'github.com';
+};
+
+// Where that host's REST API is. A config stored before the field existed has no host.
+export const apiBase = (host = 'github.com') =>
+  !host || host === 'github.com' ? 'https://api.github.com'
+    : host.endsWith('.ghe.com') ? `https://api.${host}`   // Enterprise Cloud, data residency
+    : `https://${host}/api/v3`;                           // Enterprise Server
+
 export const getFile = path => run('files', 'readonly', s => s.get(path));
 export const putFile = f => run('files', 'readwrite', s => s.put(f));
 export const delFile = path => run('files', 'readwrite', s => s.delete(path));

@@ -1,5 +1,5 @@
 import { APPS } from './shared/apps.js';
-import { getConfig, setConfig, persist } from './shared/store.js';
+import { getConfig, setConfig, persist, hostOf } from './shared/store.js';
 import { THEMES, DATE_FORMATS, loadPrefs, setPref, applyTheme } from './shared/prefs.js';
 import { testConnection } from './shared/github.js';
 import { supported, access } from './shared/local.js';
@@ -7,6 +7,10 @@ import { createSync } from './shared/sync.js';
 import { el, row, choose } from './shared/ui.js';
 
 const $ = s => document.querySelector(s);
+
+// Trusted Types refuse plain strings at the two places this screen hands the browser something to
+// parse or run: a tile's own icon.svg and the worker's own sw.js, both from our own origin.
+const trusted = self.trustedTypes?.createPolicy('mine', { createHTML: s => s, createScriptURL: s => s });
 const show = id => document.querySelectorAll('section').forEach(s => s.hidden = s.id !== id);
 
 // The same sequence every screen in Mine runs, and for the same reason: the queue is shared, so
@@ -25,6 +29,7 @@ $('#setup-form').addEventListener('submit', async e => {
   msg.className = 'msg';
   msg.textContent = 'Checking…';
   try {
+    cfg.host = hostOf(cfg.host);
     const info = await testConnection(cfg);
     await setConfig(cfg);
     await persist();
@@ -66,7 +71,7 @@ $('#choose-folder').addEventListener('click', async () => {
 async function tileIcon(slug) {
   try {
     const text = await (await fetch(`./${slug}/icon.svg`)).text();
-    const svg = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+    const svg = new DOMParser().parseFromString(trusted ? trusted.createHTML(text) : text, 'image/svg+xml').documentElement;
     if (svg.nodeName !== 'svg') return null;
     svg.setAttribute('aria-hidden', 'true');
     return document.importNode(svg, true);
@@ -114,6 +119,7 @@ $('#to-settings').addEventListener('click', async () => {
     Folder: `${cfg.name} (local, no git)`,
     Version: version ?? 'unknown'
   } : {
+    Host: cfg.host || 'github.com',
     Repo: `${cfg.owner}/${cfg.repo}`,
     Branch: cfg.branch,
     Token: `on this device only${cfg.expiresAt ? `, expires ${cfg.expiresAt}` : ''}`,
@@ -198,7 +204,7 @@ $('#reload-app').addEventListener('click', async () => {
 
 function registerSW() {
   if (!navigator.serviceWorker) return;
-  navigator.serviceWorker.register('./sw.js', { type: 'module', scope: './' }).then(reg => {
+  navigator.serviceWorker.register(trusted ? trusted.createScriptURL('./sw.js') : './sw.js', { type: 'module', scope: './' }).then(reg => {
     // "A worker is waiting" is not the test: a byte-identical worker can wait, and the banner
     // would then show on an app with no update at all and never go away. Offer it only when the
     // version waiting to take over genuinely differs from the one running.

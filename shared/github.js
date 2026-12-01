@@ -1,10 +1,8 @@
 import { APPS } from './apps.js';
-import { getConfig, getKV, setKV, getFile, putFile, delFile, allFiles,
+import { apiBase, getConfig, getKV, setKV, getFile, putFile, delFile, allFiles,
          enqueue, queued, dequeue } from './store.js';
 import { parse, serialize } from './md.js';
 import { readFolder, writeFolder } from './local.js';
-
-const API = 'https://api.github.com';
 
 class SyncError extends Error {
   constructor(message, status) { super(message); this.status = status; }
@@ -20,7 +18,7 @@ async function auth() {
 // the commit and tree from before our own push for a minute after it. A pull over that stale
 // tree deletes the files just pushed from the mirror, and they come back a minute later.
 function rest(path, { method = 'GET', body, headers = {}, config } = {}) {
-  return fetch(API + path, {
+  return fetch(apiBase(config.host) + path, {
     method,
     cache: 'no-store',
     headers: {

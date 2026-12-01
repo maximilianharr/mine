@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com">
+      content="default-src 'self'; script-src 'self'; connect-src 'self' https:; require-trusted-types-for 'script'; base-uri 'none'; form-action 'self'">
 <title>Mine</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -20,6 +20,7 @@
   <p class="lede">Your markdown lives in a private GitHub repo. Enter it once here; every app
     inside Mine uses it.</p>
   <form id="setup-form">
+    <label>GitHub host <input name="host" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github.com"></label>
     <label>Owner <input name="owner" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="maximilianharr"></label>
     <label>Data repo <input name="repo" required autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mine-data"></label>
     <label>Branch <input name="branch" required value="main" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -30,7 +31,7 @@
   <div id="local" hidden>
     <p class="lede">Or use a clone of the data repo on this computer. Mine reads and writes the
       folder and never runs git: you push and pull it yourself.</p>
-    <button id="choose-folder" type="button">Choose folder</button>
+    <button id="choose-folder" type="button">Work local</button>
   </div>
   <p class="msg" id="setup-msg"></p>
 </section>

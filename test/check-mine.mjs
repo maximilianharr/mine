@@ -19,12 +19,41 @@ await goto('/');
 const setup = await ev(`(() => ({
   screen: [...document.querySelectorAll('section')].filter(s => !s.hidden).map(s => s.id),
   fields: [...document.querySelectorAll('#setup-form [name]')].map(i => i.name),
-  token: document.querySelector('#setup-form [name=token]').type
+  token: document.querySelector('#setup-form [name=token]').type,
+  local: document.querySelector('#choose-folder').textContent
 }))()`);
 eq('with nothing stored, the setup screen is the one shown', setup.screen, ['setup']);
 eq('it asks for the repo and the token, and nothing else', setup.fields,
-  ['owner', 'repo', 'branch', 'token', 'expiresAt']);
+  ['host', 'owner', 'repo', 'branch', 'token', 'expiresAt']);
 eq('and the token is never a readable field', setup.token, 'password');
+eq('the local option reads Work local', setup.local, 'Work local');
+
+// Every page allows any https host, so the worker's header is what narrows it to this device's.
+const csp = await ev(`(async () => {
+  const pages = await Promise.all(['/', '/calendar/', '/memo/', '/notes/'].map(async p =>
+    (await (await fetch(p)).text()).match(/Content-Security-Policy"[^>]*?content="([^"]*)"/)[1]));
+  const header = async () => (await fetch('/calendar/')).headers.get('content-security-policy');
+  const { setConfig } = await import('/shared/store.js');
+  const none = await header();
+  await setConfig({ owner: 'o', repo: 'r', branch: 'main', token: 't' });
+  const old = await header();
+  await setConfig({ host: 'github.company.com', owner: 'o', repo: 'r', branch: 'main', token: 't' });
+  const server = await header();
+  await setConfig({ mode: 'local', name: 'clone' });
+  const local = await header();
+  return { pages, none, old, server, local, controlled: !!navigator.serviceWorker.controller };
+})()`);
+eq('every page allows https, with Trusted Types, base-uri and form-action', [...new Set(csp.pages)],
+  ["default-src 'self'; script-src 'self'; connect-src 'self' https:; " +
+   "require-trusted-types-for 'script'; base-uri 'none'; form-action 'self'"]);
+eq('the page is served by the worker', csp.controlled, true);
+eq('with nothing stored the worker narrows nothing, so setup can reach any host', csp.none, null);
+eq('a config without a host is narrowed to api.github.com', csp.old,
+  "connect-src 'self' https://api.github.com/");
+eq('an Enterprise Server host is narrowed to its /api/v3', csp.server,
+  "connect-src 'self' https://github.company.com/api/v3/");
+eq('local mode reaches no host at all', csp.local, "connect-src 'self'");
+await wipe();
 await shoot('mine-setup');
 
 // ---- 2. the tiles ---------------------------------------------------------------------------
@@ -154,8 +183,10 @@ const settings = await ev(`(() => ({
   over: document.documentElement.scrollWidth - document.documentElement.clientWidth
 }))()`);
 eq('the settings screen opens', settings.screen, ['settings']);
-eq('it names the repo, the branch, the token and the version', settings.info,
-  ['Repo', 'Branch', 'Token', 'Version']);
+eq('it names the host, the repo, the branch, the token and the version', settings.info,
+  ['Host', 'Repo', 'Branch', 'Token', 'Version']);
+eq('a config stored before the host field shows github.com',
+  await ev(`document.querySelector('#settings-info dd').textContent`), 'github.com');
 eq('the version is the running worker\'s', settings.version,
   (await import('node:fs')).readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
     .match(/VERSION = '(.+?)'/)[1]);

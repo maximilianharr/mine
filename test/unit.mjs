@@ -17,6 +17,7 @@ import {
   buildNotes, noteOf, allTags, shows, tagOf, pathFor as notePath, noteFile, nowStamp
 } from '../notes/data.js';
 import { parse } from '../shared/md.js';
+import { hostOf, apiBase } from '../shared/store.js';
 
 let failed = 0;
 const ok = (name, pass, detail = '') => {
@@ -420,6 +421,19 @@ eq('pinning writes pinned: true', parse(noteFile(kept, { title: 'Old', tags: [],
   '2026-11-26T10:00:00Z').text).data.pinned, true);
 ok('and unpinning drops the key', !('pinned' in parse(noteFile(pinned[0],
   { title: 'Old pinned', tags: [], pinned: false, body: '' }).text).data));
+
+// ---- the GitHub host -------------------------------------------------------------------------
+
+eq('an empty host is github.com', hostOf('  '), 'github.com');
+eq('a pasted repo URL is cut to its host', hostOf('https://GitHub.company.com/me/mine-data'),
+  'github.company.com');
+eq('a bare host is kept', hostOf('github.company.com'), 'github.company.com');
+eq('a config without a host reaches api.github.com', apiBase(undefined), 'https://api.github.com');
+eq('github.com reaches api.github.com', apiBase('github.com'), 'https://api.github.com');
+eq('Enterprise Server is under /api/v3', apiBase('github.company.com'),
+  'https://github.company.com/api/v3');
+eq('Enterprise Cloud with data residency is api.<host>', apiBase('company.ghe.com'),
+  'https://api.company.ghe.com');
 
 console.log(failed ? `\n${failed} check(s) failed` : '\nall unit checks passed');
 process.exit(failed ? 1 : 0);

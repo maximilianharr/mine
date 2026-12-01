@@ -387,8 +387,9 @@ therefore what protects the token, not where it may connect to:
 
 - `script-src 'self'` and no CDNs, as before.
 - **Trusted Types** make the browser refuse HTML strings at `innerHTML` and the other injection
-  sinks. Mine writes none — every view is built with `createElement` and `textContent` — so this
-  costs nothing and must stay that way. Chrome, Edge and Safari enforce it; others ignore it.
+  sinks. Every view is built with `createElement` and `textContent`, so this costs nothing and
+  must stay that way. The two exceptions — a tile's own `icon.svg` parsed, and `sw.js`
+  registered, whose URL is a sink too — go through one policy named `mine` in `app.js`. Chrome, Edge and Safari enforce it; others ignore it.
 - `base-uri 'none'` and `form-action 'self'` close the two holes `default-src` does not cover.
 - The service worker adds a header narrowing `connect-src` to this device's API base (see
   *Service worker*). The wide rule alone applies only on a first visit before the worker is
