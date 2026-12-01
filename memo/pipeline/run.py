@@ -118,7 +118,7 @@ def ask_claude(transcript, recorded):
 
 
 def proposals(md_rel, text, language):
-    """[(path, file text)] for one transcript."""
+    """[(path, file text, title)] for one transcript."""
     body = FM.sub('', text, count=1).strip()
     if not body:
         return []
@@ -141,7 +141,7 @@ def proposals(md_rel, text, language):
         hhmm = '0000' if DAY.match(start) else start[11:13] + start[14:16]
         name = f'{start[:10]}-{hhmm}-' + ''.join(secrets.choice(ALPHABET) for _ in range(4))
         path = f'inbox/calendar/{start[:4]}/{start[5:7]}/{name}.md'
-        out.append((path, serialize(data, f'{open_q}{quote}{close_q}\n' if quote else '')))
+        out.append((path, serialize(data, f'{open_q}{quote}{close_q}\n' if quote else ''), title))
     return out
 
 
@@ -210,16 +210,16 @@ def main():
             print(f'failed to extract from {rel}: {e}')
             failed += 1
             continue
-        for path, body in props:
-            print(f'proposed {path}: {re.search(r"^title: (.*)$", body, re.M).group(1)}')
+        for path, _, title in props:
+            print(f'proposed {path}: {title}')
         if dry:
             continue
-        for path, body in props:
+        for path, body, _ in props:
             (DATA / path).parent.mkdir(parents=True, exist_ok=True)
             (DATA / path).write_text(body)
         md.write_text(stamp(text, 'extracted', now()))
         # The proposals and the stamp in one commit: never proposals whose memo reads unread.
-        git('add', '--', rel, *[p for p, _ in props])
+        git('add', '--', rel, *[p for p, _, _ in props])
         git('commit', '-q', '-m', f'memo: {len(props)} proposal(s) from {md.stem}')
         proposed += 1
     if proposed:
