@@ -12,8 +12,10 @@ folder contains a 'sample' folder with samples how the markdowns shall look, a R
 describing how the PWA works and a TECHNICAL-REQUIREMENTS.md describing how it is built.
 
 The one thing stored as something other than markdown is a voice memo: the memo app commits the
-audio as recorded, under `memo/audio/`, and turning it into markdown is a later step outside
-the app.
+audio as recorded, under `memo/audio/`. Turning it into markdown is a later step outside the app:
+a script on a laptop transcribes each recording beside it and proposes the tasks and appointments
+in it under `inbox/`, where memo's inbox takes or drops them
+([memo/REQUIREMENTS.md](memo/REQUIREMENTS.md#the-pipeline)).
 
 See [TECHNICAL-REQUIREMENTS.md](TECHNICAL-REQUIREMENTS.md) for how this is built, and
 [TEST-REQUIREMENTS.md](TEST-REQUIREMENTS.md) for how it is checked.

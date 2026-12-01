@@ -29,8 +29,9 @@ IndexedDB — that is the whole mechanism behind "enter the token once".
             style.css  icon.svg  sample/
 /notes/   index.html  app.js  data.js  style.css  icon.svg  sample/
 /memo/    index.html  app.js  style.css  icon.svg  sample/
+          pipeline/  run.py  extract.md  memo.service  memo.timer   (the laptop's, not served)
 /test/    run.sh  unit.mjs  serve.py  cdp.mjs  check-mine.mjs  check-calendar.mjs
-          check-notes.mjs  check-memo.mjs
+          check-notes.mjs  check-memo.mjs  pipeline.py
 ```
 
 No build step: no bundler, no CI, no node_modules. `git push` deploys, every page opens from

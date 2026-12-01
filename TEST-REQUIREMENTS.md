@@ -713,8 +713,8 @@ own — is in `unit.mjs`.
 
 ### Memo
 
-`test/check-memo.mjs`, against the fake microphone. Memo has no fixture: nothing in the mirror is
-its own.
+`test/check-memo.mjs`, against the fake microphone. Memo's only fixture is the inbox: two
+calendar proposals and one file with no title, seeded into the mirror under `inbox/`.
 
 **The button.** That idle shows the record glyph, `00:00`, and no trashcan or disk; that a tap
 shows the pause glyph, sets the pulsing state, and the time counts up; that a second tap pauses,
@@ -734,8 +734,30 @@ not ask once `mine.confirmDiscard` is off; and that ⌂ while paused asks the sa
 **Hidden.** That emulating the page going `hidden` while recording keeps it recording, and that
 under an iPhone user agent the same leaves it paused, with the trashcan and the disk showing.
 
+**The inbox.** That the badge counts the proposals and the button is disabled while recording;
+that the list shows each title, its date in Mine's format and its quoted body, in date order, and
+the untitled file by its name; that the disk queues a `del` of the inbox path and a `put` of the
+same text at the path without `inbox/`, and the row and one from the badge go; that the trashcan
+asks, and on discard queues only the `del`; that the pen opens the raw file, that saving
+frontmatter that does not parse is refused with the panel still open and nothing queued, and that
+saving an edit queues a `put` of the new text at the inbox path; that with nothing left the list
+says *Nothing to review* and the badge is gone; and that it fits 320 px, light and dark.
+
 **The record.** That a push attempted from memo records its app as `memo`, which is the third-app
 assertion the tile screen's checks ask for.
+
+**The pipeline.** `test/pipeline.py`, run by `run.sh` before the browser, drives
+`memo/pipeline/run.py` against a throwaway git repo with a bare remote, with `ffmpeg`,
+`whisper-cli` and `claude` replaced by stubs on `PATH`, so it needs neither a model nor a login.
+It checks that a recording without a transcript gets one with `audio`, `language` and
+`transcribed`, and one with a transcript is left alone; that the stub's proposals land at
+`inbox/calendar/YYYY/MM/<start>-xxxx.md` with `stage: todo` on a task only, `source`, and the
+quote in the body; that a title full of quotes and colons still parses as YAML; that the
+transcript is stamped `extracted` in the same commit as its proposals; that a second run does
+nothing; that an answer that is not JSON leaves that transcript unstamped and the run exits
+non-zero; that the recording start handed to the extractor is in Europe/Berlin; and that
+`--dry-run` leaves the clone untouched. Whisper's and Claude's own quality is not checked here —
+that is what reviewing the inbox is for.
 
 **Local mode**, in `check-mine.mjs`'s folder in the origin-private file system: that a queued
 recording is written to `memo/audio/…` byte-for-byte, and that a following read mirrors nothing

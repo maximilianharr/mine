@@ -7,19 +7,64 @@ queue items — is described there, under [Writes](../TECHNICAL-REQUIREMENTS.md#
 ## Paths
 
 ```
-memo/audio/2026/12/2026-12-01-1430-k3f9.webm
+memo/audio/2026/12/2026-12-01-1430-k3f9.webm     a recording
+memo/audio/2026/12/2026-12-01-1430-k3f9.md       its transcript, written by the pipeline
 memo/audio/2026/12/2026-12-01-1431-p2xa.m4a
+inbox/calendar/2026/12/2026-12-04-0000-r7tn.md   a proposal, waiting in the inbox
 ```
 
 The calendar's and notes' scheme, keyed on the time recording **first started**, in UTC, with
 4 random characters so two devices never mint the same name. The extension follows the format the
-browser recorded (see below). `memo/audio/` holds only recordings. The rest of `memo/` is left free
-for the markdown that postprocessing will write later, which is not this app's concern.
+browser recorded (see below). `memo/audio/` holds recordings and, beside each one once the
+pipeline has run, its transcript under the same name with `.md` for the extension. The app writes
+only the recordings; the transcripts are the pipeline's.
 
 `memo/sample/` holds one short recording, so the format is shown rather than described.
 
-There is no `.md` beside a recording: no frontmatter, no stub. When it was recorded is in the
-path, and how long it is lives in the audio container.
+There is no `.md` beside a recording until the pipeline writes the transcript: no frontmatter,
+no stub. When it was recorded is in the path, and how long it is lives in the audio container.
+
+### The inbox
+
+**A proposal's path is the path it will have once taken, with `inbox/` in front.** Taking it is a
+move to the path with the prefix stripped: `inbox/calendar/2026/12/…md` becomes
+`calendar/2026/12/…md`. The inbox needs to know nothing about what a proposal is to file it, so a
+diary proposal later is a new folder under `inbox/` and no new code. The file inside is in its
+target's format exactly — a calendar proposal is a calendar entry (see
+[../calendar/TECHNICAL-REQUIREMENTS.md](../calendar/TECHNICAL-REQUIREMENTS.md#frontmatter)) —
+plus one key of the pipeline's:
+
+| Key | Notes |
+| --- | --- |
+| `source` | the transcript it was proposed from, e.g. `memo/audio/2026/12/2026-12-01-0812-ab12.md`. Kept when taken: the calendar leaves keys it does not own untouched, and an entry that links back to its memo is worth having |
+
+Nothing else reads `inbox/`: the calendar loads `calendar/` and notes `notes/`, so a proposal is
+invisible to both until it is taken.
+
+### The transcript
+
+```markdown
+---
+audio: 2026-12-01-0812-ab12.webm
+language: de
+transcribed: 2026-12-01T06:00:12Z
+extracted: 2026-12-01T06:01:40Z
+---
+Ich muss bis Freitag noch den Reifenwechsel buchen, und morgen Anna wegen dem Geburtstag anrufen.
+```
+
+**The frontmatter is the pipeline's state**, so there is no state file to drift from the repo:
+
+| Key | Notes |
+| --- | --- |
+| `audio` | the recording's file name, beside it |
+| `language` | what whisper detected, `de` or `en` |
+| `transcribed` | when the transcript was written, UTC |
+| `extracted` | when proposals were taken from it, UTC. Absent until then. Deleting the line by hand has the next run look at the memo again |
+
+A recording with no `.md` beside it is **to transcribe**; a transcript with no `extracted` is **to
+extract**. The two are separate so that a run that dies between them leaves the second to the
+next run, and nothing is done twice.
 
 ## The recorder
 
@@ -51,19 +96,87 @@ is the compression**: there is no second step.
 
 Send calls `writeBinary(path, blob)` (see the root document) and then
 `sync.push('memo: recording <mm:ss>')`, exactly as notes calls `sync.push` after a save. Nothing
-enters the mirror, because the mirror holds markdown only, so memo never reads `allFiles()` and
-has no search.
+enters the mirror, because the mirror holds markdown only. Memo has no search.
+
+## The inbox screen
+
+The list is `allFiles('inbox/')`, parsed with `shared/md.js`, re-read after every pull that
+changed something (`onPulled`). The badge is its length.
+
+- **A row** shows `title` (or the file name), `start` through `formatDate` in Mine's date format,
+  with `HH:MM` in local time when `start` is a timestamp, and the body through
+  `shared/markdown.js`. Sorted by `start` as a string, then by path; a proposal without a `start`
+  sorts last.
+- **Take** is `write(target, text)` and `remove(path)`, the text unchanged, then
+  `sync.push('memo: take <title>')`: a delete and a create in one drain, so one commit, as the
+  calendar's move is. A file already at the target — which a fresh random name makes all but
+  impossible — is overwritten.
+- **Throw away** is `remove(path)` and `sync.push('memo: drop <title>')`, behind the discard prompt
+  that reads `mine.confirmDiscard`.
+- **The pen** opens `#raw`, a full-screen panel holding one monospace `<textarea>` with the file's
+  text, a disk and an `x`. The disk runs `parse()` on the text: if it throws, a line in the panel
+  says the frontmatter does not parse and the panel stays open; otherwise `write(path, text)` and
+  `sync.push('memo: edit <title>')`. `parse()` is the only check. The panel is memo's own until a
+  second app needs it.
+- The inbox button is disabled outside idle, so a list never covers a recording in hand.
+
+## The pipeline
+
+```
+memo/pipeline/run.py       the pipeline: pull, transcribe, extract, commit, push
+memo/pipeline/extract.md   the prompt the extractor is given
+memo/pipeline/memo.service / memo.timer   the systemd user units
+```
+
+`run.py` is Python with the standard library only — the laptop already has `python3`, and a
+JSON-to-frontmatter step and a frontmatter stamp are no job for bash. It works in a git clone of
+the data repo (`MINE_DATA`, default `~/ws/mine-data`) with the `git` CLI, not the app's API queue:
+the app already copes with commits made elsewhere.
+
+1. `git pull --rebase`. A dirty clone stops the run: nothing is ever committed over a hand edit.
+2. **Transcribe** every `memo/audio/**/*.{webm,m4a}` with no `.md` beside it: `ffmpeg` to 16 kHz
+   mono WAV in a temporary directory, then `whisper-cli -m <model> -l auto -nt -otxt`, the
+   `medium` model. Write the transcript with `audio`, `language` and `transcribed`. One commit
+   for all of them, `memo: transcribe N recording(s)`, and push.
+3. **Extract** from every transcript with no `extracted`: one `claude -p` call each, given
+   `extract.md`, the recording's start in Europe/Berlin (from the path, which is UTC) with its
+   weekday, and the transcript text; `--tools ""`, so it has no tools at all — text in, JSON
+   out. The answer is a JSON array of `{ title, type, start, end?, important?, location?, quote }`.
+   Each item is checked (`title` non-empty, `type` `task` or `event`, `start` a date or a
+   timestamp) and written to `inbox/calendar/YYYY/MM/<start>-xxxx.md` with `stage: todo` for a
+   task, `source`, and the quote as a `> ` line in the body. Every scalar is written as a JSON
+   string, which is valid YAML, so nothing the model says can break the frontmatter. Then the
+   transcript gets `extracted`, and the proposals and the stamp are **one commit**,
+   `memo: N proposal(s) from <name>`, so a crash cannot leave proposals whose transcript says it
+   was never looked at. An answer that is not valid JSON fails that one memo, which stays
+   unstamped for the next run.
+4. `git push`. A rejected push — the phone took a proposal meanwhile — is a `pull --rebase` and
+   one more push, which cannot conflict: the pipeline only adds files and edits transcripts, and
+   the app never touches either.
+
+`--dry-run` transcribes and extracts but writes nothing to the clone, printing what it would
+have done. Exit status is non-zero if any memo failed, so the timer's journal shows it.
+
+**Setup**, once: build whisper.cpp and put `whisper-cli` on `PATH` (or `WHISPER_CLI`), and the
+`medium` model at `~/.local/share/whisper/ggml-medium.bin` (or `WHISPER_MODEL`). `run.py` checks
+for both, and for `ffmpeg` and `claude`, before touching the clone, and stops with what is
+missing. `claude` uses the Claude Code login already on the laptop; there is no API key.
+
+**The timer** is a systemd user timer, daily at 06:30, `Persistent=true`, so a laptop asleep at
+06:30 runs it on waking rather than skipping the day. `/memo`, a skill in `~/.claude/skills/memo/`
+outside this repo, runs the same script by hand and reports what it did.
 
 ## Modules
 
 ```
-memo/app.js     the screen, the recorder, the settings, boot
-memo/style.css  the button, its three states and the pulse
+memo/app.js     the screen, the recorder, the inbox, the raw editor, the settings, boot
+memo/style.css  the button, its three states and the pulse, the inbox rows
 memo/icon.svg   a microphone, an outline like every tile's
+memo/pipeline/  the laptop side, above
 ```
 
-One module: there is no model to keep pure. The record and pause glyphs are memo's own and go in
-through `addIcons()`. The trashcan and the disk are the shared ones. The pulse is a CSS animation
+One module: there is no model to keep pure. The record, pause and inbox glyphs are memo's own and
+go in through `addIcons()`. The trashcan, the disk and the pen are the shared ones. The pulse is a CSS animation
 on opacity, disabled under `@media (prefers-reduced-motion: reduce)`. The colour is `var(--bad)`,
 never a hex.
 
