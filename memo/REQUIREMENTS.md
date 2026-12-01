@@ -59,12 +59,14 @@ green outline disk and its delete a red outline trashcan, and these are those.
 
 ### When the screen goes away
 
-A web app cannot record with the screen off: on iPhone an installed app is suspended as soon as
-it is hidden and the microphone stops with it. So:
+On Android a recording **carries on with the screen locked**: start it, put the phone in a pocket
+and talk into a Bluetooth headset. Chrome keeps the microphone live and shows its own notification
+while it does. On iPhone a web app cannot record with the screen off: an installed app is
+suspended as soon as it is hidden and the microphone stops with it. So:
 
 - **While recording, the screen is kept awake**, so a long memo is not cut off by the screen
   timing out.
-- **If the app is hidden anyway** — the lock button, a switch to another app, a call — the
+- **On iPhone, if the app is hidden anyway** — the lock button, a switch to another app, a call — the
   recording is **paused, not lost**. Coming back finds it paused, with the trashcan and the disk,
   and a tap resumes it.
 

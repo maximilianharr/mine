@@ -145,12 +145,25 @@ eq('still queueing nothing', await queueSize(), 1);
 
 // ---- 4. hidden -------------------------------------------------------------------------------
 
+const hide = () => ev(`Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'))`);
 await click('#rec-btn');
 await sleep(600);
-await ev(`Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-  document.dispatchEvent(new Event('visibilitychange'))`);
+await hide();
+const kept = await btn();
+eq('hiding the page while recording keeps recording, off iOS',
+  [kept.label, kept.on, kept.trash, kept.disk], ['Pause', true, false, false]);
+await click('#rec-btn');
+await click('#discard-slot button');
+
+await send('Emulation.setUserAgentOverride', { userAgent:
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+await open();
+await click('#rec-btn');
+await sleep(600);
+await hide();
 const hid = await btn();
-eq('hiding the page while recording pauses it, with the trashcan and the disk',
+eq('on iOS, hiding the page while recording pauses it, with the trashcan and the disk',
   [hid.label, hid.trash, hid.disk], ['Resume', true, true]);
 await click('#discard-slot button');
 

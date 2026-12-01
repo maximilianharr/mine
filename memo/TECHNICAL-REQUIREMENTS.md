@@ -39,9 +39,11 @@ is the compression**: there is no second step.
   Either way the microphone track is stopped, so the OS indicator goes off.
 - **Wake lock.** `navigator.wakeLock.request('screen')` on record and resume, released on pause,
   send and discard. Where it is missing, recording works without it.
-- **Hidden.** On `visibilitychange` to `hidden` while recording, the recorder is paused and the
-  screen goes to the paused state. On iOS the page may be suspended before the event's work
-  finishes. What has been recorded up to then is what the file holds.
+- **Hidden.** On iOS (an `iPhone`, `iPad` or `iPod` user agent, or a `Mac` one with touch points,
+  which is iPadOS), `visibilitychange` to `hidden` while recording pauses the recorder and the
+  screen goes to the paused state. The page may be suspended before the event's work finishes;
+  what has been recorded up to then is what the file holds. Elsewhere hiding does nothing: Chrome
+  on Android keeps a live capture running with the screen locked, and the recorder with it.
 - **Refused.** A `NotAllowedError` from `getUserMedia` leaves the screen idle with a line under
   the button saying microphone access was refused.
 

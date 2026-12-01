@@ -731,8 +731,8 @@ is still queued after a reload. The drain to GitHub is not checked here (see bel
 **Discarding.** That the trashcan, with `confirm` stubbed, asks and queues nothing; that it does
 not ask once `mine.confirmDiscard` is off; and that ⌂ while paused asks the same.
 
-**Hidden.** That emulating the page going `hidden` while recording leaves it paused, with the
-trashcan and the disk showing.
+**Hidden.** That emulating the page going `hidden` while recording keeps it recording, and that
+under an iPhone user agent the same leaves it paused, with the trashcan and the disk showing.
 
 **The record.** That a push attempted from memo records its app as `memo`, which is the third-app
 assertion the tile screen's checks ask for.
@@ -762,8 +762,8 @@ Headless Chromium on a desktop is not a phone. It does not cover:
   token against the real data repo exercises those, and that is done by hand. That includes a
   memo's audio arriving in the repo intact and playable.
 - **The real microphone**: recording on an iPhone and on Android, the `.m4a` fallback, the wake
-  lock keeping the screen on, the recording pausing when the app is locked or switched away
-  from, and how it sounds.
+  lock keeping the screen on, the recording pausing on iPhone and carrying on on Android
+  when the app is locked or switched away from, and how it sounds.
 
 A change to any of those three is checked on a device before it ships, and
 [TECHNICAL-REQUIREMENTS.md](TECHNICAL-REQUIREMENTS.md) records what was found and when.

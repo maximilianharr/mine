@@ -141,8 +141,11 @@ async function send() {
 $('#rec-btn').addEventListener('click', () =>
   R.state === 'idle' ? start() : R.state === 'recording' ? pause() : resume());
 
-// A web app cannot record hidden: on iOS the microphone stops with the page. Paused, not lost.
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+// On iOS the microphone stops with a hidden page, so it pauses: paused, not lost. Elsewhere
+// (Android Chrome) a live capture keeps running with the screen locked, so it keeps recording.
+// iPadOS reports itself as a Mac; the touch points give it away.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+document.addEventListener('visibilitychange', () => { if (document.hidden && IOS) pause(); });
 
 // ---- discarding ----------------------------------------------------------------------------
 // The trashcan, and ⌂ while a memo is in hand, ask once unless Mine's switch says not to.
