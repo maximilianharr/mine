@@ -2184,10 +2184,11 @@ const dayOf = iso => ev(`(() => { const d = new Date(${JSON.stringify(iso)});
 })()`);
 const lengthOf = text => (Date.parse(fm(text, 'end')) - Date.parse(fm(text, 'start'))) / 60000;
 const tevOf = key => `document.querySelector('.tev[data-key=${JSON.stringify(key)}]')`;
-// A block that starts on a quarter and ends by 21:00, so two hours later is still that day.
+// A block that starts on a quarter and ends by 21:00, so two hours later is still that day. The
+// quarter is read as nearness to a whole one: `top` is rounded, so 14:00 reads 839.99995 minutes.
 const pickBlock = () => ev(`(() => { const b = [...document.querySelectorAll('.tcol .tev')].find(b =>
     parseFloat(b.style.top) + parseFloat(b.style.height) <= 87.5
-    && Math.abs(parseFloat(b.style.top) * 14.4 % 15) < 0.01 && b.querySelector('.when').textContent.includes('–'));
+    && Math.abs(parseFloat(b.style.top) * 14.4 / 15 - Math.round(parseFloat(b.style.top) * 14.4 / 15)) < 0.001 && b.querySelector('.when').textContent.includes('–'));
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
   const cols = [...document.querySelectorAll('.tcol')]; const i = cols.indexOf(b.parentElement);
