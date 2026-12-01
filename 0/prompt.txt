@@ -1,0 +1,9 @@
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess.
+```
+A) In the event/task popup un-/hide the participants/location together with the other items when the downward/updward '>' is clicked to make the appearance more consistent
+B) Make the "+" button in kanban main window square (and therefore wider) and a bit brighter/dark than the background so that it is visible
+```
+
+---
+
+implement, commit and push. This is a small change. Do not run all tests, at most the ones necessarily needed. No screenshots etc. I will check the result myself once pushed.
