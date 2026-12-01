@@ -136,7 +136,8 @@ the app already copes with commits made elsewhere.
 1. `git pull --rebase`. A dirty clone stops the run: nothing is ever committed over a hand edit.
 2. **Transcribe** every `memo/audio/**/*.{webm,m4a}` with no `.md` beside it: `ffmpeg` to 16 kHz
    mono WAV in a temporary directory, then `whisper-cli -m <model> -l auto -nt -otxt`, the
-   `medium` model. Write the transcript with `audio`, `language` and `transcribed`. One commit
+   `large-v3-turbo` model, which hears German noticeably better than `medium` for about half as
+   long again on a laptop CPU. Write the transcript with `audio`, `language` and `transcribed`. One commit
    for all of them, `memo: transcribe N recording(s)`, and push.
 3. **Extract** from every transcript with no `extracted`: one `claude -p` call each, given
    `extract.md`, the recording's start in Europe/Berlin (from the path, which is UTC) with its
@@ -158,7 +159,7 @@ the app already copes with commits made elsewhere.
 have done. Exit status is non-zero if any memo failed, so the timer's journal shows it.
 
 **Setup**, once: build whisper.cpp and put `whisper-cli` on `PATH` (or `WHISPER_CLI`), and the
-`medium` model at `~/.local/share/whisper/ggml-medium.bin` (or `WHISPER_MODEL`). `run.py` checks
+`large-v3-turbo` model at `~/.local/share/whisper/ggml-large-v3-turbo.bin` (or `WHISPER_MODEL`). `run.py` checks
 for both, and for `ffmpeg` and `claude`, before touching the clone, and stops with what is
 missing. `claude` uses the Claude Code login already on the laptop; there is no API key.
 

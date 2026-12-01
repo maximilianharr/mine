@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('MINE_DATA', '~/ws/mine-data')).expanduser()
 WHISPER = os.environ.get('WHISPER_CLI', 'whisper-cli')
-MODEL = Path(os.environ.get('WHISPER_MODEL', '~/.local/share/whisper/ggml-medium.bin')).expanduser()
+MODEL = Path(os.environ.get('WHISPER_MODEL', '~/.local/share/whisper/ggml-large-v3-turbo.bin')).expanduser()
 TZ = ZoneInfo('Europe/Berlin')
 AUDIO = ('.webm', '.m4a')
 ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
@@ -150,7 +150,7 @@ def proposals(md_rel, text, language):
 def missing():
     need = [] if shutil.which(WHISPER) else [f'{WHISPER} (build whisper.cpp, or set WHISPER_CLI)']
     if not MODEL.is_file():
-        need.append(f'{MODEL} (the medium model, or set WHISPER_MODEL)')
+        need.append(f'{MODEL} (the large-v3-turbo model, or set WHISPER_MODEL)')
     need += [t for t in ('ffmpeg', 'claude', 'git') if not shutil.which(t)]
     if not (DATA / '.git').exists():
         need.append(f'a clone of the data repo at {DATA} (or set MINE_DATA)')
