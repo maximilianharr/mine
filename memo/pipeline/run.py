@@ -2,22 +2,28 @@
 """Memo's laptop side: transcribe new recordings in the data repo, propose calendar entries from
 each transcript into inbox/, commit and push. See memo/TECHNICAL-REQUIREMENTS.md, "The pipeline".
 
-    memo/pipeline/run.py            the whole run
-    memo/pipeline/run.py --dry-run  transcribe and extract, print, write nothing to the clone
+    python memo/pipeline/run.py                       the whole run
+    python memo/pipeline/run.py --dry-run             transcribe and extract, print, write nothing
+    python memo/pipeline/run.py --agent copilot       extract with Copilot CLI instead of Claude Code
 
-MINE_DATA (default ~/ws/mine-data) is the clone. WHISPER_CLI and WHISPER_MODEL override where
-whisper.cpp and its model are. Standard library only.
+--mine-data (default $MINE_DATA, else ~/ws/mine-data) is the clone. WHISPER_MODEL is a faster-whisper model name or a
+local model directory (default large-v3-turbo). Needs the faster-whisper package (and tzdata on
+Windows); everything else is the standard library. Runs on Windows, macOS and Linux.
 """
-import argparse, json, os, re, secrets, shutil, subprocess, sys, tempfile
+import argparse, json, os, re, secrets, shutil, subprocess, sys
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('MINE_DATA', '~/ws/mine-data')).expanduser()
-WHISPER = os.environ.get('WHISPER_CLI', 'whisper-cli')
-MODEL = Path(os.environ.get('WHISPER_MODEL', '~/.local/share/whisper/ggml-large-v3-turbo.bin')).expanduser()
+MODEL = os.environ.get('WHISPER_MODEL', 'large-v3-turbo')
 TZ = ZoneInfo('Europe/Berlin')
+# Both agents take the prompt on stdin, run without tools, and print only the answer.
+AGENTS = {
+    'claude': ('claude', ['-p', '--tools', '', '--no-session-persistence'], 'sonnet'),
+    'copilot': ('copilot', ['-s', '--available-tools', '--no-custom-instructions'], 'claude-sonnet-5.5'),
+}
 AUDIO = ('.webm', '.m4a')
 ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 # memo/audio/2026/12/2026-12-01-0812-ab12.webm: the minute recording started, in UTC.
@@ -28,7 +34,7 @@ FM = re.compile(r'^---\n(.*?)\n---\n?', re.S)
 
 
 def git(*args):
-    return subprocess.run(['git', '-C', str(DATA), *args], check=True, text=True,
+    return subprocess.run(['git', '-C', str(DATA), *args], check=True, text=True, encoding='utf-8',
                           capture_output=True).stdout
 
 
@@ -38,6 +44,11 @@ def push():
     if subprocess.run(['git', '-C', str(DATA), 'push', '-q'], capture_output=True).returncode:
         git('pull', '-q', '--rebase')
         git('push', '-q')
+
+
+def write(path, text):
+    # UTF-8 and LF on every OS: the frontmatter patterns and the phone app expect it.
+    path.write_text(text, encoding='utf-8', newline='\n')
 
 
 def now():
@@ -75,17 +86,29 @@ def has_key(text, key):
 
 # ---- transcribe ----
 
+_model = None
+
+
+def decode(path):
+    """16 kHz mono float32 samples. faster_whisper.decode_audio passes an option that av 19 dropped."""
+    import av, numpy as np
+    chunks = []
+    with av.open(str(path)) as box:
+        resampler = av.AudioResampler(format='s16', layout='mono', rate=16000)
+        for frame in box.decode(audio=0):
+            chunks += [f.to_ndarray().reshape(-1) for f in resampler.resample(frame)]
+        chunks += [f.to_ndarray().reshape(-1) for f in resampler.resample(None)]
+    return np.concatenate(chunks).astype(np.float32) / 32768.0
+
+
 def transcribe(audio):
     """The recording's text and the language whisper heard."""
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / 'a.wav'
-        subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-i', str(audio), '-ar', '16000',
-                        '-ac', '1', '-c:a', 'pcm_s16le', str(wav)], check=True)
-        subprocess.run([WHISPER, '-m', str(MODEL), '-f', str(wav), '-l', 'auto', '-nt', '-np',
-                        '-oj', '-of', str(Path(tmp) / 'a')], check=True, capture_output=True)
-        out = json.loads((Path(tmp) / 'a.json').read_text())
-    text = ' '.join(s['text'].strip() for s in out['transcription']).strip()
-    return text, out['result']['language']
+    global _model
+    if _model is None:
+        from faster_whisper import WhisperModel
+        _model = WhisperModel(MODEL, compute_type='auto')
+    segments, info = _model.transcribe(decode(audio))   # detects the language
+    return ' '.join(s.text.strip() for s in segments).strip(), info.language
 
 
 # ---- extract ----
@@ -106,23 +129,24 @@ def when(v):
     return v if DAY.match(v) else utc(v) if TIME.match(v) else None
 
 
-def ask_claude(transcript, recorded):
-    prompt = ((HERE / 'extract.md').read_text()
+def ask_agent(agent, model, transcript, recorded):
+    exe, flags, default_model = AGENTS[agent]
+    prompt = ((HERE / 'extract.md').read_text(encoding='utf-8')
               + f'\n\nRecorded: {recorded:%A %Y-%m-%d %H:%M} (Europe/Berlin)\n\nTranscript:\n'
               + transcript)
-    # No tools at all: text in, JSON out.
-    out = subprocess.run(['claude', '-p', '--tools', '', '--no-session-persistence',
-                          '--model', 'sonnet'], input=prompt, text=True, capture_output=True,
+    # No tools at all: text in, JSON out. which() finds the .cmd/.exe shim on Windows.
+    out = subprocess.run([shutil.which(exe), *flags, '--model', model or default_model],
+                         input=prompt, text=True, encoding='utf-8', capture_output=True,
                          check=True, timeout=600).stdout
     return json.loads(out[out.index('['):out.rindex(']') + 1])
 
 
-def proposals(md_rel, text, language):
+def proposals(md_rel, text, language, agent, model):
     """[(path, file text, title)] for one transcript."""
     body = FM.sub('', text, count=1).strip()
     if not body:
         return []
-    items = ask_claude(body, started(Path(md_rel)).astimezone(TZ))
+    items = ask_agent(agent, model, body, started(Path(md_rel)).astimezone(TZ))
     if not isinstance(items, list):
         raise ValueError('the answer is not a list')
     open_q, close_q = ('„', '“') if language == 'de' else ('“', '”')
@@ -147,22 +171,30 @@ def proposals(md_rel, text, language):
 
 # ---- the run ----
 
-def missing():
-    need = [] if shutil.which(WHISPER) else [f'{WHISPER} (build whisper.cpp, or set WHISPER_CLI)']
-    if not MODEL.is_file():
-        need.append(f'{MODEL} (the large-v3-turbo model, or set WHISPER_MODEL)')
-    need += [t for t in ('ffmpeg', 'claude', 'git') if not shutil.which(t)]
+def missing(agent):
+    need = []
+    try:
+        import faster_whisper  # noqa: F401
+    except ImportError:
+        need.append('the faster-whisper package (pip install faster-whisper tzdata)')
+    need += [t for t in (AGENTS[agent][0], 'git') if not shutil.which(t)]
     if not (DATA / '.git').exists():
-        need.append(f'a clone of the data repo at {DATA} (or set MINE_DATA)')
+        need.append(f'a clone of the data repo at {DATA} (or pass --mine-data)')
     return need
 
 
 def main():
-    ap =argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    global DATA
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--dry-run', action='store_true')
-    dry = ap.parse_args().dry_run
+    ap.add_argument('--agent', choices=AGENTS, default='claude', help='code agent that extracts proposals')
+    ap.add_argument('--model', help="the agent's model (default: sonnet for claude, claude-sonnet-5.5 for copilot)")
+    ap.add_argument('--mine-data', default=str(DATA), help='the data repo clone (default: $MINE_DATA or ~/ws/mine-data)')
+    args = ap.parse_args()
+    dry, agent, model = args.dry_run, args.agent, args.model
+    DATA = Path(args.mine_data).expanduser().resolve()
 
-    need = missing()
+    need = missing(agent)
     if need:
         print('memo: missing', *need, sep='\n  ')
         return 2
@@ -191,21 +223,21 @@ def main():
         print(f'transcribed {a.relative_to(DATA)} ({lang})')
     if texts and not dry:
         for md, t in texts.items():
-            md.write_text(t)
-        git('add', '--', *[str(md) for md in texts])
+            write(md, t)
+        git('add', '--', *[md.relative_to(DATA).as_posix() for md in texts])
         git('commit', '-q', '-m', f'memo: transcribe {len(texts)} recording(s)')
         push()
 
     for md in sorted(audio_dir.rglob('*.md')):
-        texts.setdefault(md, md.read_text())
+        texts.setdefault(md, md.read_text(encoding='utf-8'))
     proposed = 0
     for md, text in sorted(texts.items()):
         if has_key(text, 'extracted') or not STARTED.match(md.name):
             continue
-        rel = str(md.relative_to(DATA))
+        rel = md.relative_to(DATA).as_posix()
         m = re.search(r'^language: *(\S+)', FM.match(text).group(1), re.M) if FM.match(text) else None
         try:
-            props = proposals(rel, text, m.group(1) if m else '')
+            props = proposals(rel, text, m.group(1) if m else '', agent, model)
         except Exception as e:
             print(f'failed to extract from {rel}: {e}')
             failed += 1
@@ -216,8 +248,8 @@ def main():
             continue
         for path, body, _ in props:
             (DATA / path).parent.mkdir(parents=True, exist_ok=True)
-            (DATA / path).write_text(body)
-        md.write_text(stamp(text, 'extracted', now()))
+            write(DATA / path, body)
+        write(md, stamp(text, 'extracted', now()))
         # The proposals and the stamp in one commit: never proposals whose memo reads unread.
         git('add', '--', rel, *[p for p, _, _ in props])
         git('commit', '-q', '-m', f'memo: {len(props)} proposal(s) from {md.stem}')

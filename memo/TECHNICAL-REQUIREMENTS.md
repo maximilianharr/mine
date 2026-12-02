@@ -128,20 +128,24 @@ memo/pipeline/extract.md   the prompt the extractor is given
 memo/pipeline/memo.service / memo.timer   the systemd user units
 ```
 
-`run.py` is Python with the standard library only — the laptop already has `python3`, and a
-JSON-to-frontmatter step and a frontmatter stamp are no job for bash. It works in a git clone of
-the data repo (`MINE_DATA`, default `~/ws/mine-data`) with the `git` CLI, not the app's API queue:
-the app already copes with commits made elsewhere.
+`run.py` is Python with one dependency, `faster-whisper` (plus `tzdata` on Windows, which has no
+zone database) — a JSON-to-frontmatter step and a frontmatter stamp are no job for bash, and
+nothing in it is Linux-specific, so it runs natively on Windows, macOS and Linux. It works in a git clone of
+the data repo (`--mine-data`, else `MINE_DATA`, default `~/ws/mine-data`) with the `git` CLI, not the app's API queue:
+the app already copes with commits made elsewhere. Text is read and written as UTF-8 with LF line
+endings on every OS.
 
 1. `git pull --rebase`. A dirty clone stops the run: nothing is ever committed over a hand edit.
-2. **Transcribe** every `memo/audio/**/*.{webm,m4a}` with no `.md` beside it: `ffmpeg` to 16 kHz
-   mono WAV in a temporary directory, then `whisper-cli -m <model> -l auto -nt -otxt`, the
-   `large-v3-turbo` model, which hears German noticeably better than `medium` for about half as
-   long again on a laptop CPU. Write the transcript with `audio`, `language` and `transcribed`. One commit
+2. **Transcribe** every `memo/audio/**/*.{webm,m4a}` with no `.md` beside it: PyAV (installed with
+   faster-whisper) decodes to 16 kHz mono samples, then faster-whisper detects the language and
+   transcribes with the `large-v3-turbo` model (`WHISPER_MODEL`: a model name or a local directory), which hears German noticeably better than `medium` for about half as
+   long again on a laptop CPU. No `ffmpeg` is needed. Write the transcript with `audio`, `language` and `transcribed`. One commit
    for all of them, `memo: transcribe N recording(s)`, and push.
-3. **Extract** from every transcript with no `extracted`: one `claude -p` call each, given
-   `extract.md`, the recording's start in Europe/Berlin (from the path, which is UTC) with its
-   weekday, and the transcript text; `--tools ""`, so it has no tools at all — text in, JSON
+3. **Extract** from every transcript with no `extracted`: one agent call each, `--agent claude`
+   (default, `claude -p --tools ""`, model `sonnet`) or `--agent copilot` (`copilot -s
+   --available-tools`, model `claude-sonnet-5.5`); `--model` overrides the model. Either is
+   given `extract.md`, the recording's start in Europe/Berlin (from the path, which is UTC) with its
+   weekday, and the transcript text, on stdin, with no tools at all — text in, JSON
    out. The answer is a JSON array of `{ title, type, start, end?, important?, location?, quote }`.
    Each item is checked (`title` non-empty, `type` `task` or `event`, `start` a date or a
    timestamp) and written to `inbox/calendar/YYYY/MM/<start>-xxxx.md` with `stage: todo` for a
@@ -158,12 +162,14 @@ the app already copes with commits made elsewhere.
 `--dry-run` transcribes and extracts but writes nothing to the clone, printing what it would
 have done. Exit status is non-zero if any memo failed, so the timer's journal shows it.
 
-**Setup**, once: build whisper.cpp and put `whisper-cli` on `PATH` (or `WHISPER_CLI`), and the
-`large-v3-turbo` model at `~/.local/share/whisper/ggml-large-v3-turbo.bin` (or `WHISPER_MODEL`). `run.py` checks
-for both, and for `ffmpeg` and `claude`, before touching the clone, and stops with what is
-missing. `claude` uses the Claude Code login already on the laptop; there is no API key.
+**Setup**, once: `pip install faster-whisper tzdata` (on Windows: `conda activate mine-env`; with a
+Python too new for onnxruntime wheels, `pip install --no-deps faster-whisper` plus its other
+dependencies works, as the pipeline does not use the VAD filter). The model downloads on the first
+run. Run it as `python memo/pipeline/run.py [--agent copilot]`. `run.py` checks for faster-whisper, the
+chosen agent's CLI and `git` before touching the clone, and stops with what is missing. Both
+agents use the login already on the laptop; there is no API key.
 
-**The timer** is a systemd user timer, daily at 06:30, `Persistent=true`, so a laptop asleep at
+**The timer** is a systemd user timer (Linux only), daily at 06:30, `Persistent=true`, so a laptop asleep at
 06:30 runs it on waking rather than skipping the day. `/memo`, a skill in `~/.claude/skills/memo/`
 outside this repo, runs the same script by hand and reports what it did.
 
