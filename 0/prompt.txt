@@ -1,0 +1,26 @@
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess.
+```
+1. The three columns in kanban view shall have equal width. currently scales with title. Crop the title if too long.
+2. In the mobile view make the three items in stage selection row ('<', 'stage', '>') equal with and use same background color for '<' and '>' as for the '+' sign in the new task row. Put the new task row below the stage row.
+- in browser mode add a popup with all tasks/events in calendar month view when user clicks on header row. Currently only possible to open item when directly clicking on it or new item when clicking elsewhere, but in month view on desktop user might want to see all tasks/events for this day
+```
+
+---
+
+a
+
+---
+
+a
+
+---
+
+actually, you raised some valid points. I want to keep the header and the sliding strip together. Leave this as is. Do not move or change the 'add row'
+
+---
+
+a
+
+---
+
+great work. Remove legacy things like the CSS comment which will be out of date. Then commit. Next, implement the features. Then commit and push. I will then test on my phone/browser and provide feedback.
