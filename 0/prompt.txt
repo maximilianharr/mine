@@ -1,0 +1,7 @@
+<task-notification>
+<task-id>b12vduosb</task-id>
+<tool-use-id>toolu_01QrQuShoNLAWresB9HGSmab</tool-use-id>
+<output-file>/tmp/claude-1000/-home-max-ws-mine/e9f18e72-f036-40cd-ba27-91f28eb5b877/tasks/b12vduosb.output</output-file>
+<status>completed</status>
+<summary>Background command "Red/green check for the stacked header centring" completed (exit code 0)</summary>
+</task-notification>
