@@ -517,6 +517,14 @@ and that a long title is clipped with no `…` — resolved from the computed `t
 line's width against the cell's, not from a screenshot. The square must also be there in the week
 grid, the day grid and the day preview.
 
+**A month cell's top strip, on a desktop.** At 900 px: that clicking a cell's top strip, away from
+the date digits, opens the **day preview** for that day and not a new entry; that clicking its
+`+N` does the same, and that the preview lists every entry of the day, the hidden ones
+included; and that clicking empty space below the strip still opens a new entry. That the strip
+spans the cell's full width, read from the bounding boxes. At 320 px a tap anywhere in the cell
+still opens the preview. The same click must give two different results at two heights in the
+one cell, or a rule that sent the whole cell to the preview would pass.
+
 **The done square.** That it is square — its width equals its height — and that it draws a
 checkmark when the task is done and an empty outline otherwise, with **no solid fill** in either.
 That ticking one writes `done`, and that unticking a done task writes **`doing`**, not `todo`,
@@ -539,10 +547,11 @@ removed both would pass as one that removed one.
 **The kanban on a phone, horizontally.** That exactly one column is visible: the next column's
 left edge is at or past the viewport's right edge. This is the check the sliver of `done` beside
 `doing` failed, and a gap reintroduced between the columns must turn it red. That the header's
-`‹` `›` page between the columns and are disabled at todo and at done; that the two of them
-**fill the header's width**, are of equal width, and leave the stage name centred
-between them; that an enabled one has a background and a disabled one has none, so the pair
-cannot be made large by making the disabled one look live; that a sideways touch gesture on the
+`‹` `›` page between the columns and are disabled at todo and at done; that the two arrows and
+the stage name **fill the header's width in three equal thirds**, read from their bounding
+boxes, with the name centred in its third; that an enabled arrow's computed background and
+border colour are the add field `+`'s, `--raise` and `--line`, in both themes, and that a
+disabled one has neither, so the pair cannot be made large by making the disabled one look live; that a sideways touch gesture on the
 board changes nothing; and that typing in the add field on `doing` and pressing Enter opens a new
 task titled with what was typed, in **`doing`**. That the header carries **no `+`, no card count
 and no colour dot**, and that the stage name is drawn in its own
@@ -573,7 +582,11 @@ exactly as tall as the field**, width, height and the field's height equal and t
 equal, read from the bounding boxes; and that its computed background and border colour are the
 field's — `--raise` and `--line` — in both themes, and not transparent.
 
-**The kanban on a desktop.** That a column header has no `‹` `›` at all in either orientation,
+**The kanban on a desktop.** That the three columns are **of equal width** at 900 px and at
+1920 px with a card whose title is far longer than a column, read from the bounding boxes; and
+that the title is **one line ending in `…`**, from its computed `white-space` and
+`text-overflow` and its width against the card's. A grid of `1fr` columns grows with the
+longest title, and this is the check that catches it. That a column header has no `‹` `›` at all in either orientation,
 since every stage is on screen, and that **a card has none either** — the stage is changed by
 dragging, **in both orientations**. On a phone the card keeps its pair, so the same check must come out the other
 way at 320 px.

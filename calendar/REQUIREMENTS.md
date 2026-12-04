@@ -244,6 +244,14 @@ has an add field of its own, directly above the stages and described under
   seen there is moved through the day preview, its popup or the board. Clicking empty space in a
   cell creates an entry; clicking an entry opens it.
 
+  **On a desktop the cell's top strip opens the day preview**: the full width of the line its
+  date sits on, with a hover and a press state so it reads as pressable. **So does its `+N`.**
+  Clicking empty space creates an entry there, and with four lines to a cell there was no way
+  from the grid to see a busy day whole: what sat behind `+N` could only be found by switching
+  view. A strip rather than the date alone, so it is a target and not a digit to aim at. Empty
+  space below the strip still creates an entry. On a phone the whole cell already opens the
+  preview, and nothing changes there.
+
   **The month fits the window, sync line included.** The grid and the sync line under it are no
   taller than the window between them, so the page never scrolls vertically in the month view at
   any width: a grid that filled the window and left the sync line hanging below it made the
@@ -340,8 +348,8 @@ entry hidden behind a month cell's `+3`, or listed in the day preview, is moved 
 
 Clicking a day opens that day's entries as a list, each one tappable. Its top right carries a
 small `+` to add an entry on that day and a small `x` to close it — not full-width buttons. It
-is reached from a day in the year grid, from a day cell in the month view on a phone, and from
-a day header in the week grid. The day view has no header to reach it from, and needs none: it
+is reached from a day in the year grid, from a day cell in the month view on a phone, from a
+month cell's top strip or its `+N` on a desktop, and from a day header in the week grid. The day view has no header to reach it from, and needs none: it
 is already showing the one day the preview would list.
 
 ## Entry popup
@@ -812,6 +820,11 @@ tasks. Every task is a card and every card is a task; events never appear.
 as the browser. A card is read at the width a sentence is read at; a third of a wide monitor is
 mostly empty card.
 
+**The three columns are equal**, whatever their cards say. A column is a third of the board and
+does not grow with the longest title in it: a long title is cut short on its card instead (see
+below). A board whose columns widen with their content puts the stage with the wordiest task in
+the most room, and the widths shift every time a card moves.
+
 A sprint is a date range, not a stored field: sprint 1 starts on the *kanban first week start
 date* and each one runs for the *kanban interval*. A task's sprint is whichever range its start
 falls in, so the number can never disagree with the date, and moving a card to another sprint
@@ -890,7 +903,10 @@ down — the direction everything else in Mine is read in.
 
 A card shows:
 
-- a top row with the title, and a `!` in front of it when the task is important. **No pen and no
+- a top row with the title, and a `!` in front of it when the task is important. **The title is
+  one line**, cut short with a `…` when it is too long for the card. A card has the width for
+  three dots, where a month cell does not, and the dots are what tell a cut title from a short
+  one. **No pen and no
   trashcan.** The pen said what clicking the card already does — and there is no pen anywhere in
   the calendar now. The trashcan put the one irreversible action on the board, a thumb's width
   from the title you were aiming at. **On a
@@ -944,19 +960,20 @@ flanking the stage name on a background of their own — because the `<` `>` on 
 something else entirely, they move that card. Stacked, there is nothing off screen to page to,
 so a vertical board's headers carry no arrows at any width.
 
-**The pager fills the header.** The two arrows are equal, flexible halves taking the whole width
-of the header, the stage name centred between them, and each sits on a background **slightly
-brighter than the header's own**, so the target is visible and not merely large:
+**The pager fills the header, in three equal thirds**: `‹`, the stage name, `›`. The name is
+centred in its third and has no background of its own. An enabled arrow **wears the add field's
+`+` dress**: `--raise` behind it and a `--line` edge. The board's three buttons then look like
+one family, and the target is visible and not merely large:
 
 ```
-[     ‹     ]      doing      [     ›     ]
+[    ‹    ]     doing     [    ›    ]
 ```
 
 This is the control pressed most often on a phone board, because it is the only way to see
 another stage — and a small square in the middle of an otherwise empty row asked a thumb to aim
 at the narrowest part of it. Filling the row needs no width re-tuned per screen and cannot
-outgrow a 320 px one. **A disabled arrow keeps no background at all**, flat against the header at
-todo and at done, which is what tells it from the one that still works; the pair is disabled
+outgrow a 320 px one. **A disabled arrow keeps no background and no edge**, flat against the header
+at todo and at done, which is what tells it from the one that still works; the pair is disabled
 rather than wrapping.
 
 **There is no swipe on the board**, and none anywhere else in the calendar either. A sideways
@@ -1120,9 +1137,9 @@ The views above describe the desktop. The same screens adapt:
 - Tapping a day in the month or year view opens that day's entries as a centred card, each one
   tappable, with the small `+` and `x` in its top right — so nothing is ever smaller than a
   finger. Tapping a month's name in the year view zooms into that month instead.
-- The kanban, **horizontally**, shows one column at a time, paged by the `‹` `›` in its header,
-  which **fill the header's width** either side of the stage name on a background brighter than
-  it. Stacked, all three stages are on screen and no header carries an arrow. Either way a card
+- The kanban, **horizontally**, shows one column at a time, paged by the `‹` `›` in its header.
+  The two arrows and the stage name **fill the header's width in three equal thirds**, and an
+  enabled arrow wears the add field's `+` fill and edge. Stacked, all three stages are on screen and no header carries an arrow. Either way a card
   is held to be dragged — onto the strip of three stages that appears over the header when
   horizontal — and keeps its own `<` `>` as well.
 
