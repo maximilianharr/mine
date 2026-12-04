@@ -111,7 +111,11 @@ function monthCell(key, month, items, cap) {
   const cell = el('div', ['day', isWeekend(key) ? 'we' : '', m !== month ? 'out' : '',
     key === todayKey() ? 'today' : ''].filter(Boolean).join(' '));
   cell.dataset.day = key;
-  cell.append(el('span', 'num', String(d)));
+  // The date sits on a strip of its own: on a desktop it and `+N` open the day preview, where the
+  // rest of the cell creates an entry.
+  const top = el('div', 'dtop');
+  top.append(el('span', 'num', String(d)));
+  cell.append(top);
   const rows = el('div', 'rows');
   // The done square on a desktop; on a phone seven columns leave it no width beside the title.
   for (const o of items.slice(0, cap)) rows.append(entryLine(o, key, !phone()));
@@ -334,7 +338,8 @@ function onClick(e) {
   if (!cell) return;
   const key = cell.dataset.day;
   if (S.view.mode === 'Y') return openDayPop(key);
-  if (S.view.mode === 'M') return phone() ? openDayPop(key) : openNew({ dayKey: key });
+  if (S.view.mode === 'M')
+    return phone() || e.target.closest('.dtop, .more') ? openDayPop(key) : openNew({ dayKey: key });
   if (cell.dataset.allday) return openNew({ dayKey: key, allDay: true });
   if (!cell.classList.contains('tcol')) return openDayPop(key);     // the day header
   const r = cell.getBoundingClientRect();

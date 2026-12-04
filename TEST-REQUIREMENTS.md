@@ -43,7 +43,7 @@ and that an empty field is omitted from the frontmatter rather than written as `
 `/__fixture/<app>.json`. The calendar's is a month of entries generated for *the month the checks
 run in* — a fixture pinned to a fixed date would leave the month view empty and every check
 green. It holds what has historically broken things: long titles, timed entries, a day with more
-entries than a phone cell shows, all-day items, a Saturday task.
+entries than a desktop cell shows, all-day items, a Saturday task.
 
 **One browser suite per app**, `test/check-<app>.mjs`, over the harness in `test/cdp.mjs`. The
 harness holds what is the same for all of them — the DevTools connection, the one-line-per-check
@@ -564,7 +564,8 @@ written in a way that a stacked board would satisfy by accident.
 **The kanban stacked.** With `vertical` picked in the zoom, at 320 px and at 900 px alike: that
 **all three stages are on screen**, their boxes stacked — each one's top below the previous one's
 bottom — and each as wide as the board; that **no header carries a `‹` or a `›`** at either
-width, since there is nothing off screen to page to; that each header keeps its coloured name and
+width, since there is nothing off screen to page to; that each header keeps its coloured name,
+**centred on the header** — the phone pager's thirds must not leave it in the first one — and
 no `+`; and that a card on a phone keeps its own `<` `>`, which move it as before. That the add
 field opens its task in **`todo`** here, at both widths. That the
 board **does not extend sideways** at 320 px, the rule that holds in every view. And that

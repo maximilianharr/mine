@@ -94,8 +94,9 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 }
 .day.we { background: var(--soft); }
 .day.out { opacity: .4; }
+.dtop { display: flex; justify-content: center; border-radius: .3rem; }
 .num {
-  align-self: center; min-width: 1.6rem; padding: .12rem 0;
+  min-width: 1.6rem; padding: .12rem 0;
   font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center;
   color: var(--muted); border-radius: 999px;
 }
@@ -222,9 +223,11 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* ---- kanban ---- */
 /* The board is capped and centred where the calendar window is as wide as the browser: a card
    is read at the width a sentence is read at, and a third of a wide monitor is mostly empty
-   card. The cap is here rather than on #cal, which would narrow the pane with it. */
+   card. The cap is here rather than on #cal, which would narrow the pane with it. The columns are
+   equal whatever their cards say: a `1fr` track grows to its longest title, so the floor is zero
+   and a long title is cut on its card instead. */
 .kb {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; padding: .5rem;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .5rem;
   max-width: 78rem; margin-inline: auto;
 }
 /* Stacked: the three stages one under the other, each full width, read by scrolling down. */
@@ -255,13 +258,16 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   text-transform: capitalize; font-size: 1.4rem; font-weight: 600; line-height: 1.15;
   overflow: hidden; text-overflow: ellipsis;
 }
-/* The header's pagers are bigger and sit on a background of their own, so they cannot be read
-   as a card's move buttons, which do something else entirely. `.ib` is in the base sheet now, so
-   these win on order rather than losing to it - which is what makes the two sizes here the ones
-   that apply. The background is set in the phone block below, where the pager fills the header;
-   a disabled arrow keeps none, and that is what tells it from the one that still works. */
-.knav { flex: none; width: 2.4rem; height: 2.4rem; }
-.knav[disabled] { background: none; }
+/* The header's pagers are bigger and wear the add field's `+` dress, so they cannot be read as a
+   card's move buttons, which do something else entirely. `.ib` is in the base sheet now, so these
+   win on order rather than losing to it - which is what makes the two sizes here the ones that
+   apply. A disabled arrow keeps no fill and no edge, and that is what tells it from the one that
+   still works. */
+.knav {
+  flex: none; width: 2.4rem; height: 2.4rem;
+  background: var(--raise); border: 1px solid var(--line);
+}
+.knav[disabled] { background: none; border-color: transparent; }
 .knav svg { width: 1.5rem; height: 1.5rem; }
 /* The add field spans what the stages span: the board's cap and padding on a desktop, and on a
    phone's one-column strip the column's own margin. */
@@ -427,16 +433,12 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .tb-mid .nav { font-size: clamp(1.3rem, 5.2vw, 1.9rem); }
   .period { flex: 3 1 0; padding: .3rem .1rem; font-size: clamp(1.25rem, 7vw, 2rem); }
 
-  /* The board's pager fills the header: it is the only way to see another stage, and a small
-     square in the middle of an otherwise empty row asked a thumb to aim at the narrowest part
-     of it. */
-  .kmid { gap: .3rem; }
-  /* Mixed from the foreground rather than taken from a token, because it has to read as
-     brighter than the column's own `--soft` in the dark theme as well as the light one. */
-  .knav {
-    flex: 1 1 0; width: auto; height: 2.8rem;
-    background: color-mix(in srgb, var(--fg) 14%, var(--soft));
-  }
+  /* The board's pager fills the header in three equal thirds - `‹`, the stage, `›`: it is the
+     only way to see another stage, and a small square in the middle of an otherwise empty row
+     asked a thumb to aim at the narrowest part of it. */
+  .one .kmid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3rem; }
+  .knav { width: auto; height: 2.8rem; }
+  .kmid .kname { text-align: center; }
   .knav svg { width: 1.7rem; height: 1.7rem; }
 }
 
@@ -548,7 +550,10 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   .nav.ic .glyph { font-size: 1.7rem; min-width: 2.1rem; }
   .weekhead { font-size: .75rem; padding: .5rem .3rem .2rem; }
   .day { padding: .22rem; }
-  .num { align-self: flex-end; margin-right: .1rem; }
+  /* The date's strip opens the day preview, so it looks pressable. */
+  .dtop { justify-content: flex-end; padding-right: .1rem; }
+  .dtop:hover, .day .more:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+  .dtop:active, .day .more:active { background: color-mix(in srgb, var(--fg) 15%, transparent); }
   .eline { font-size: .72rem; padding: .1rem .28rem; }
 }
 

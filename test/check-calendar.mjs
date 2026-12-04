@@ -29,10 +29,10 @@ const open = async (mode = 'M') => {
   if (mode !== 'M') await zoomPick(NAMES[mode]);
 };
 
-// There is no `+` in the pane: a new entry comes from empty space in a cell. Wide enough that
-// the month view opens the popup rather than the day preview.
+// There is no `+` in the pane: a new entry comes from empty space in a cell, below the date's
+// strip. Wide enough that the month view opens the popup rather than the day preview.
 const newEntry = async () => {
-  await ev(`document.querySelector('.day .num').click()`);
+  await ev(`document.querySelector('.day .rows').click()`);
   await sleep(350);
 };
 
@@ -1618,6 +1618,44 @@ const narrowCell = await ev(`({
 eq('and a phone cell at two', narrowCell.lines, 2);
 ok('with the rest behind a +N', narrowCell.more > 0, 'no +N anywhere, so nothing was capped');
 
+// On a desktop the date's strip and `+N` open the day preview, and the space below still makes
+// an entry: the same cell, clicked at two heights, has to give two different results.
+await viewport(900);
+await open();
+const strip = await ev(`(() => {
+  const c = document.querySelector('.day'), t = c.querySelector('.dtop');
+  const cr = c.getBoundingClientRect(), tr = t.getBoundingClientRect();
+  return { left: Math.round(tr.left - cr.left), right: Math.round(cr.right - tr.right),
+    pad: parseFloat(getComputedStyle(c).paddingLeft) };
+})()`);
+ok('a desktop cell\'s date strip spans the cell', strip.left <= strip.pad + 1
+  && strip.right <= strip.pad + 1, JSON.stringify(strip));
+const popState = `[!document.querySelector('#day-pop').hidden, !document.querySelector('#popup').hidden]`;
+await ev(`document.querySelector('.day .dtop').click()`);
+await sleep(350);
+eq('clicking it opens the day preview, not a new entry', await ev(popState), [true, false]);
+await open();
+const more = await ev(`(() => {
+  const m = document.querySelector('.day .more');
+  if (!m) return null;
+  const c = m.closest('.day');
+  return { day: c.dataset.day,
+    shown: c.querySelectorAll('.eline').length + Number(m.textContent.slice(1)) };
+})()`);
+ok('a desktop cell has a +N to click', more, 'no +N at 900 px: the fixture needs a busier day');
+if (more) {
+  await ev(`document.querySelector('.day[data-day="${more.day}"] .more').click()`);
+  await sleep(350);
+  eq('clicking +N opens the day preview', await ev(popState), [true, false]);
+  eq('which lists the hidden entries too',
+    await ev(`document.querySelectorAll('#day-list .dentry').length`), more.shown);
+}
+await open();
+await ev(`document.querySelector('.day .rows').click()`);
+await sleep(350);
+eq('empty space below the strip still opens a new entry', await ev(popState), [false, true]);
+await open();
+
 // Every settings row is two halves, so the controls' left edges agree - the one measurement
 // that separates the new panel from the old, where each control began wherever its label ended.
 await viewport(900);
@@ -1826,24 +1864,44 @@ eq('exactly one column is visible', atTodo.count, 1);
 eq('and it is todo', atTodo.stage, 'todo');
 eq('the pager is disabled at todo', await ev(`document.querySelector('.knav').disabled`), true);
 
-// The pager fills the header: it is the only way to see another stage on a phone, and a small
-// square in the middle of an otherwise empty row asked a thumb to aim at its narrowest part.
+// The pager fills the header in three equal thirds, `‹`, the stage, `›`: it is the only way to
+// see another stage on a phone, and a small square in the middle of an otherwise empty row asked
+// a thumb to aim at its narrowest part.
 const pager = await ev(`(() => {
   const head = document.querySelector('.kcol[data-stage="todo"] .khead');
-  const navs = [...head.querySelectorAll('.knav')];
-  const boxes = navs.map(n => n.getBoundingClientRect());
+  const parts = [...head.querySelector('.kmid').children];
+  const boxes = parts.map(n => n.getBoundingClientRect());
   const hr = head.getBoundingClientRect();
-  return { w: boxes.map(b => Math.round(b.width)),
-    left: Math.round(Math.min(...boxes.map(b => b.left)) - hr.left),
-    gap: Math.round(hr.right - Math.max(...boxes.map(b => b.right))),
-    bg: navs.map(n => getComputedStyle(n).backgroundColor) };
+  return { parts: parts.map(n => n.className), w: boxes.map(b => Math.round(b.width)),
+    left: Math.round(boxes[0].left - hr.left), gap: Math.round(hr.right - boxes[2].right),
+    centred: getComputedStyle(parts[1]).textAlign };
 })()`);
-eq('its two arrows are equal in width', pager.w[0], pager.w[1]);
-ok('and fill the header', pager.left <= 2 && pager.gap <= 2,
+eq('the header is arrow, stage, arrow', pager.parts, ['ib knav', 'kname', 'ib knav next']);
+ok('in three equal thirds', Math.max(...pager.w) - Math.min(...pager.w) <= 1, JSON.stringify(pager.w));
+ok('which fill the header', pager.left <= 2 && pager.gap <= 2,
   `${pager.left}px in from the left, ${pager.gap}px short of the right`);
+eq('with the stage centred in its third', pager.centred, 'center');
 eq('which carries no +', await ev(`document.querySelectorAll('.khead .kadd, .khead [aria-label^="Add"]').length`), 0);
-eq('the disabled one carries no background', pager.bg[0], 'rgba(0, 0, 0, 0)');
-ok('and the one that works does', pager.bg[1] !== 'rgba(0, 0, 0, 0)', pager.bg[1]);
+// An enabled arrow wears the add field's `+` dress, in both themes; a disabled one has neither
+// fill nor edge, so the pair cannot be made large by making the dead one look live.
+for (const scheme of ['light', 'dark']) {
+  await viewport(360, scheme);
+  await sleep(150);
+  const dress = await ev(`(() => {
+    const [off, on] = document.querySelectorAll('.kcol[data-stage="todo"] .knav');
+    const plus = getComputedStyle(document.querySelector('.kadd'));
+    const a = getComputedStyle(on), d = getComputedStyle(off);
+    return { bg: a.backgroundColor === plus.backgroundColor, edge: a.borderTopColor === plus.borderTopColor,
+      clear: a.backgroundColor === 'rgba(0, 0, 0, 0)',
+      offBg: d.backgroundColor, offEdge: d.borderTopColor };
+  })()`);
+  ok(`an enabled arrow is in the +'s fill and edge, ${scheme}`, dress.bg && dress.edge && !dress.clear,
+    JSON.stringify(dress));
+  eq(`a disabled one has no fill and no edge, ${scheme}`, [dress.offBg, dress.offEdge],
+    ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
+}
+await viewport(360);
+await sleep(150);
 
 await page('Next');
 await sleep(400);
@@ -1956,10 +2014,15 @@ const stacked = await ev(`(() => {
     adds: document.querySelectorAll('.khead .kadd').length,
     field: !!document.querySelector('.kaddrow'),
     cardArrows: document.querySelectorAll('.kcard [aria-label$="stage"]').length,
-    over: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    over: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    // The name alone in the header, centred on it - not in the first of the pager's thirds.
+    off: Math.max(...[...document.querySelectorAll('.khead')].map(h => {
+      const hr = h.getBoundingClientRect(), n = h.querySelector('.kname').getBoundingClientRect();
+      return Math.round(Math.abs((n.left + n.right) / 2 - (hr.left + hr.right) / 2)); }))
   };
 })()`);
 eq('stacked, all three stages are on screen', stacked.cols, 3);
+ok('each stage name centred on its header', stacked.off <= 2, `${stacked.off}px off centre`);
 ok('one under the other', stacked.stacked, 'the stages are not stacked');
 ok('each as wide as the board', stacked.full, 'a stacked stage is not full width');
 eq('with no pager in any header', stacked.pagers, 0);
@@ -1984,6 +2047,28 @@ ok('and its pager', await ev(`document.querySelectorAll('.khead .knav').length`)
 await viewport(900);
 await open('K');
 eq('a desktop header has no pager', await ev(`document.querySelectorAll('.khead .knav').length`), 0);
+// The columns are equal whatever their cards say: a long title is cut on its card, on one line
+// with a `…`, and does not widen its column. Written into the card rather than the fixture, since
+// it is the stylesheet being checked.
+for (const w of [900, 1920]) {
+  await viewport(w);
+  await sleep(200);
+  const cols = await ev(`(() => {
+    const t = document.querySelector('.kcol[data-stage="doing"] .ktitle')
+      || document.querySelector('.ktitle');
+    t.textContent = 'A title far longer than any column could ever hold '.repeat(4);
+    const cs = getComputedStyle(t), card = t.closest('.kcard').getBoundingClientRect();
+    return { w: [...document.querySelectorAll('.kcol')].map(c => Math.round(c.getBoundingClientRect().width)),
+      ws: cs.whiteSpace, to: cs.textOverflow,
+      inside: t.getBoundingClientRect().right <= card.right + 1 };
+  })()`);
+  ok(`the three columns are equal with a long title, ${w}px`,
+    Math.max(...cols.w) - Math.min(...cols.w) <= 1, JSON.stringify(cols.w));
+  ok(`and the title is one line ending in …, ${w}px`,
+    cols.ws === 'nowrap' && cols.to === 'ellipsis' && cols.inside, JSON.stringify(cols));
+}
+await viewport(900);
+await open('K');
 eq('and a desktop card has no move arrows',
   await ev(`document.querySelectorAll('.kcard [aria-label$="stage"]').length`), 0);
 await orient('vertical');

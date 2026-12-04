@@ -15,7 +15,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8787
 
 # Weekday offsets within the month, so there is always a Saturday task, a day with more entries
-# than a phone cell shows, all-day items, and the long titles that used to blow the grid open.
+# than a desktop cell shows, all-day items, and the long titles that used to blow the grid open.
 #
 # A row may carry a sixth item: extra frontmatter lines - `important: true` for the importance
 # checks, a recurrence rule for the repeating ones, an `end:` for the multi-day ones. `{+n}` in
@@ -29,6 +29,8 @@ ROWS = [
     (3,  "08:30", "Standup",                          "work",   "event"),
     (3,  "11:00", "Write the quarterly board report", "work",   "task",  "doing"),
     (3,  "17:00", "Gym",                              "health", "event"),
+    # A fifth entry on the 3rd, so a desktop cell, which shows four, has a `+N` too.
+    (3,  "19:00", "Choir rehearsal",                  "home",   "event"),
     (5,  "13:00", "Deploy the release",               "work",   "task",  "todo"),
     (3,  None,    "Water the plants",                 "home",   "task",  "todo",
      ['recurrence: "FREQ=WEEKLY"']),
