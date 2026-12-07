@@ -28,10 +28,11 @@ IndexedDB — that is the whole mechanism behind "enter the token once".
 /calendar/  index.html  app.js  data.js  ui.js  views.js  kanban.js  popup.js  settings.js
             style.css  icon.svg  sample/
 /notes/   index.html  app.js  data.js  style.css  icon.svg  sample/
+/zettelkasten/  index.html  app.js  data.js  editor.js  image.js  style.css  icon.svg  sample/
 /memo/    index.html  app.js  style.css  icon.svg  sample/
           pipeline/  run.py  extract.md  memo.service  memo.timer   (the laptop's, not served)
 /test/    run.sh  unit.mjs  serve.py  cdp.mjs  check-mine.mjs  check-calendar.mjs
-          check-notes.mjs  check-memo.mjs  pipeline.py
+          check-notes.mjs  check-zettelkasten.mjs  check-memo.mjs  pipeline.py
 ```
 
 No build step: no bundler, no CI, no node_modules. `git push` deploys, every page opens from
@@ -273,8 +274,9 @@ thing from a failure, which is to be told what it was.
 
 ## Binary files
 
-Everything above is about markdown. Memo's recordings are the one exception: audio, committed as
-it was recorded ([memo/TECHNICAL-REQUIREMENTS.md](memo/TECHNICAL-REQUIREMENTS.md)). They go
+Everything above is about markdown. There are two exceptions: memo's recordings, audio committed
+as it was recorded ([memo/TECHNICAL-REQUIREMENTS.md](memo/TECHNICAL-REQUIREMENTS.md)), and the
+[images](#images) a zettel carries. They go
 through the same queue and the same drain, so an offline recording waits and is retried like any
 save, and it lands in the same one commit as whatever else was queued.
 
@@ -295,6 +297,36 @@ only, and a pull would never read the file back.
 
 The IndexedDB queue stores the `Blob` natively, so a recording survives the app being closed
 before it is pushed.
+
+### Images
+
+Unlike a recording, an image has to be **read back**: a zettel's image must show on the phone
+that did not paste it, and offline. So an image is mirrored as its text is. The zettelkasten is
+the only app that writes images today, but nothing below is its own: a pull mirrors any app's
+`imgs/` folder, so notes can add images later without touching the sync.
+
+- **Pull** takes every blob under an `<app>/imgs/` folder as well as every `*.md`, and stores it
+  in the mirror as a `Blob`, with its SHA as any file's. An image is named by its hash and never
+  edited, so after the first pull an image is fetched exactly once.
+- **Local mode** reads `<app>/imgs/` from the folder the same way; the SHA-1 of its bytes is its
+  `oid`.
+- **Write.** A pasted image is held by the app's editor, not queued: it is queued with
+  `writeBinary(path, blob)` **only when the body holding it is saved**, in the same drain, so a
+  discarded draft leaves no orphaned image. `writeBinary` writes an image to the mirror as well,
+  so it shows at once. A path already in the mirror is not queued again: the same hash is the same
+  bytes.
+- **Shown** through `URL.createObjectURL` on the mirror's `Blob`, which is what `img-src blob:` is
+  for. A body's image the mirror does not hold is drawn as its alt text.
+
+Removing an image from a body does not delete the file; another body may link the same hash.
+
+**Mirroring every image is a bet on size**, and a safe one for years: at the popup's preselected
+800 px and quality 70 a photo is about 100 KB, and ten a week is about 50 MB a year. What breaks
+first is not the phone's quota (35 GB and more, see [Platform findings](#platform-findings)) but
+a new device's first pull: one request per image, base64 a third larger than the bytes, against
+5 000 requests an hour. **Past about 200 MB of images**, switch the pull to fetching an image the
+first time it is shown and keeping it — one change, in the pull, and offline then lacks only the
+images never viewed on that device.
 
 ## The sync record
 
@@ -381,6 +413,11 @@ default-src 'self'; script-src 'self'; connect-src 'self' https:;
 require-trusted-types-for 'script'; base-uri 'none'; form-action 'self'
 ```
 
+**The zettelkasten's page adds `img-src 'self' blob:`**, and it is the only one that does. Its
+images live in the private data repo, which no `<img>` can load by URL with a token, so they are
+shown from the mirror as object URLs ([Images](#images)). Nothing else is allowed: an `https`
+image in a body is never fetched. An app that starts showing images adds the same.
+
 **`connect-src` is `https:` because the GitHub host is chosen at setup.** The `<meta>` is the same
 file for every device, so it cannot name a host only one device knows; it used to say
 `https://api.github.com`, which an Enterprise host can never pass. Keeping injected script out is
@@ -414,6 +451,14 @@ headers, so a fine-grained PAT is the only no-backend path.
 | --- | --- |
 | `js-yaml` | Files are hand-edited and must parse as real YAML — quoting, multiline scalars, flow maps. A subset parser misreads them silently. |
 | `rrule` | `FREQ=MONTHLY;BYDAY=-1FR` and DST-crossing weeklies are where hand-rolled expansion is wrong without telling you. |
+| CodeMirror 6 | A live-preview editor on `contenteditable` has to get undo, IME composition, phone keyboards and the cursor across re-rendered text right; each is where hand-rolled editors stay broken for years. Its search panel is Ctrl+F and Ctrl+H. Used by the zettelkasten only. |
+
+**CodeMirror is vendored as one prebuilt ES module**, `shared/vendor/codemirror.mjs`: its packages
+import each other by bare name, which a page without a bundler cannot resolve. The bundle is made
+once, outside the repo, from the pinned package versions, and `VENDOR.md` records the versions and
+the exact command, as it records the one edit to `rrule.mjs`. Committing a built file is not a
+build step; the repo still runs from disk. The zettelkasten imports it **only when a zettel is
+first opened**, so the list draws without waiting for it, and no other app ever loads it.
 
 YAML *writing* is ours (~20 lines): we control the output shape, so no dumper is needed.
 

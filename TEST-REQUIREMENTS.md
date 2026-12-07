@@ -133,7 +133,12 @@ and an unticked box, a bold element, a code element and an anchor whose href is 
 that a `javascript:` URL in the same text produces no anchor at all. That a ticked checkbox is
 not pressable. That `<script>alert(1)</script>` puts that text on the screen and adds **no
 script element to the document**: the renderer builds nodes and never markup, and this is the
-check that keeps it so.
+check that keeps it so. That without options `![](../../imgs/a.jpg)` and `[[id]]` render as they
+always have, with **no `img`**. That with `images: true`, the same text in a file at
+`zettelkasten/2026/12/x.md` draws an `img` whose `src` is a `blob:` URL of the mirror's
+`zettelkasten/imgs/a.jpg`, an image the mirror lacks is its alt text, and `![](https://…)` draws
+**no `img` and makes no request**. That with a `links` map `[[id]]` is the target's title, or a
+struck-through inert span for an unknown id.
 
 **A pull that dies partway**, against a GitHub stubbed in the page with `window.fetch`: commit
 `c2` adds a file, and the first tree request throws the `NetworkError` a phone resuming without a
@@ -147,8 +152,8 @@ goes red with the fixes in `shared/github.js` and `shared/sync.js` reverted.
 **Local mode**, against a folder in the origin-private file system — a real, already-granted
 `FileSystemDirectoryHandle`, since the picker cannot be driven headless — with `window.fetch`
 made to throw, so any request to GitHub fails the run. That the setup screen offers the folder;
-that a first read mirrors the markdown and nothing under a dot-folder or not ending `.md`, and a
-second read changes nothing; that a save and a delete reach the disk; that a path saved twice is
+that a first read mirrors the markdown and the files under an `<app>/imgs/` folder and nothing
+else — not under a dot-folder, not any other non-`.md` — and a second read changes nothing; that a save and a delete reach the disk; that a path saved twice is
 written once with no conflict; that a save against text a `git pull` has since replaced is kept
 as a `.conflict` copy while the file keeps git's text; that a file git brought in is read on the
 next refresh; that with permission back at `prompt` the line asks for it, a click grants and
@@ -724,6 +729,79 @@ stores `mine.barPosition`, and that the calendar then opens docked at the bottom
 
 The model — sorting, the fallbacks for a hand-written file, a save keeping keys it does not
 own — is in `unit.mjs`.
+
+### Zettelkasten
+
+`test/check-zettelkasten.mjs`, seeded from `serve.py`'s `zettelkasten` fixture: zettels in two
+month folders linking each other by `[[id]]`, one link to a missing id, tags shared between them,
+one untagged, one with an image under `zettelkasten/imgs/`, and one hand-written with no
+frontmatter and no heading on line 1.
+
+**The layout.** That the header holds `+`, search, camera, filter, ☰ and ⌂ in one row and fits
+320 px; that at 1200 px the tag list, the zettel list and the editor sit side by side, and at
+360 px only the list; that the list is in `updated` order and a card carries title, rendered body,
+tags and date; and nothing scrolls sideways at 320 or 360 px, light and dark.
+
+**Tabs.** That a single click opens an italic preview tab and a second single click on another
+card **replaces** it; that a double click opens an upright tab that a later single click leaves
+alone; that typing in a preview tab makes it upright; that clicking an open zettel's card focuses
+its tab rather than adding one; and that closing an edited tab asks before discarding, and does
+not once `mine.confirmDiscard` is off. At 360 px, that a tap opens the zettel full-screen and its
+`x` returns to the list.
+
+**Saving.** That a zettel opens with no disk; that an edit shows it; that the disk and Ctrl+S each
+write the file with a newer `updated`, the same `created`, a hand-added key kept, **no `title`
+key**, and **leave the tab open**. That `+` opens `# ` with the cursor after it, its disk disabled
+until line 1 is a heading, and its save writes `zettelkasten/YYYY/MM/<YYYYMMDDHHMM>-<4>.md` with
+`created` equal to `updated`; that removing the heading from line 1 of a saved zettel disables
+the disk again; that the trashcan, `confirm` stubbed, deletes the file and closes the tab.
+
+**Links.** That `[[id]]` away from the cursor reads as the target's title, and as `[[id]]` with
+the cursor in it; that Ctrl+click opens the target as a preview tab, a link to the zettel in the
+other month folder included; that the missing id is struck through and opens nothing. That typing
+`[[` lists the most recently updated zettels without the open one, that typing narrows by
+**title only** — a word only in a body finds nothing — and that Enter inserts `[[id]]`.
+
+**The editor**, through the app's own tabs, since no other app has it. That a line away from
+the cursor shows a link as its words and an image as an `img`, and the line holding the cursor
+shows the raw markdown; that typing reaches the draft as the exact text. That **Ctrl+K** with a
+selection and an `https` URL in a stubbed clipboard writes `[sel](url)`, with a non-URL in it
+writes `[sel]()` with the cursor in the parentheses, and with the clipboard read refused does the
+same. That **Ctrl+F** opens the find panel and **Ctrl+H** the replace, that replacing all rewrites
+the text, and that neither key is taken when the editor is not focused. That CodeMirror is **not
+loaded** until a zettel is opened — no request for `codemirror.mjs` while only the list is shown.
+And that **the editor is styled under the real CSP** — its content has CodeMirror's computed
+styles, and no CSP violation is reported — since a blocked stylesheet fails silently.
+
+**Images and the camera.** That pasting an image opens the image popup with 800 px and 70
+preselected; that the width and height boxes keep the ratio; that a 400 px image is not enlarged;
+that the disk inserts `![](../../imgs/<16 hex>.jpg)` and queues **nothing** until the zettel is
+saved, when the zettel and the image go in one drain, and a discarded tab queues neither; and that
+the popup's `x` inserts nothing. That the fixture's image is drawn from the mirror. That the camera's
+file input has `accept="image/*"` and no `capture`; that a file given to it with a tab focused
+inserts at the cursor, and with no tab open makes a new zettel holding `# ` and the image.
+
+**Drafts kept.** That an edited preview tab and a kept tab, both unsaved, come back after a
+reload in the same order, the same one focused and the preview still italic, each with its text
+and its disk showing; that a saved tab's draft and a discarded one's are gone after a reload; and
+that a draft whose file a pull has since changed is restored as typed, and its save leaves a
+`.conflict` copy rather than overwriting the other device's edit.
+
+**Backlinks.** That a zettel linked from two others lists both titles under its body, newest first,
+and that one opens as a preview tab; that a zettel nobody links to shows no backlinks section; and
+that a link typed but unsaved in another tab does not appear until that tab is saved.
+
+**Keys.** That Ctrl+Shift+F opens the search over `zettelkasten/` from the list as well as from
+the editor, that a result opens a preview tab, and that a result is titled by its first heading.
+
+**Tags.** That the tag list and the filter are one selection, as in notes; that hovering a tag
+shows `+` and the pen, `untagged` neither; that the `+` opens a new zettel with that tag; and
+that renaming a tag rewrites every zettel carrying it **in one drain**, merges with a tag already
+there, **leaves every `updated` as it was**, and keeps the tag ticked in the filter under its new
+name.
+
+The model — ids, the title from line 1 and the fallbacks for a hand-written file, `byId`,
+`backlinks`, a save keeping keys it does not own, `renameTag` — is in `unit.mjs`.
 
 ### Memo
 

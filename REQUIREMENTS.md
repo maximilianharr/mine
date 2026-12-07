@@ -7,12 +7,14 @@ ported to new apps without a vendor lock-in and are processed via an (AI) assist
 plan your day, keep track of tasks, remind you of memories a.k.a. a second brain.
 
 To keep complexity to a minimum each use-case lives in a separate folder. e.g. the calendar PWA
-lives completely in a 'calendar' folder as does the zettelkasten and all the other apps. Each
+lives completely in a 'calendar' folder as does the [zettelkasten](zettelkasten/REQUIREMENTS.md) and all the other apps. Each
 folder contains a 'sample' folder with samples how the markdowns shall look, a REQUIREMENTS.md
 describing how the PWA works and a TECHNICAL-REQUIREMENTS.md describing how it is built.
 
-The one thing stored as something other than markdown is a voice memo: the memo app commits the
-audio as recorded, under `memo/audio/`. Turning it into markdown is a later step outside the app:
+Two things are stored as something other than markdown. An image is a JPEG under its app's
+`imgs/` folder, linked from the markdown — the zettelkasten's today
+([zettelkasten/REQUIREMENTS.md](zettelkasten/REQUIREMENTS.md#images)). A voice memo is audio: the
+memo app commits it as recorded, under `memo/audio/`. Turning it into markdown is a later step outside the app:
 a script on a laptop transcribes each recording beside it and proposes the tasks and appointments
 in it under `inbox/`, where memo's inbox takes or drops them
 ([memo/REQUIREMENTS.md](memo/REQUIREMENTS.md#the-pipeline)).
@@ -130,9 +132,19 @@ would be the plainest possible sign that these files are not as portable as the 
 
 It is **deliberately small**, and covers what a personal note actually holds: paragraphs, `#` to
 `###` headings, bullet and numbered lists, `- [ ]` and `- [x]` checkboxes, **bold**, *italic*,
-`code`, and links. No tables, no blockquotes, no fenced code blocks and no images — each of them
+`code`, links, and **images** — added when the zettelkasten became the first app to genuinely need
+them (see [zettelkasten/REQUIREMENTS.md](zettelkasten/REQUIREMENTS.md#images)). No tables, no blockquotes and no fenced code blocks — each of them
 is more code to own for something an agenda or a diary page rarely carries, and the app that first
 genuinely needs one can add it then.
+
+**Images and `[[id]]` are drawn only where an app asks for them**, as the zettelkasten does;
+every other app shows them as text, exactly as before. **An image is drawn only from the repo**: `![](../../imgs/3f9a….jpg)` resolved against the file
+it is in, and shown from the device's copy, which every pull keeps for every app's `imgs/`
+folder. An image from anywhere else — an `https` URL included
+— is never fetched; it shows as a link with its alt text. The CSP allows nothing else, and an
+image fetched from a stranger's server is a request that tells them when you read your note.
+
+A `[[id]]` shows as the target's title, or muted and struck through when no such zettel exists.
 
 A checkbox is **rendered, not operated**: `- [x]` draws a ticked box, and ticking it is an edit of
 the text like any other. A body is read far more often than its checklist is advanced, and a
