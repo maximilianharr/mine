@@ -1,0 +1,40 @@
+<pasted_content id="4bfc">
+/grill-me This calendar app needs a few fixes, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess unless obvious.
+```
+I want a new 'zettelkasten' app. Which is essentially a markdown editor with some additional browsing, search and linking of zettels.  I came up with these requirements:
+General Markdown Editor Requirements:
+- Supports markdown hyperlinks `[]()`
+- Links are added via `Ctrl+k` and if link is in clipboard it is already pasted 
+- Support images via `![]()`
+- Images from clipboard are directly inserted into markdown in format `![]()`  and saved with hash name to `{APP-FOLDER}/imgs`, e.g. notes/imgs, zettelkasten/imgs. Other folders are ok, there is a good reason
+- If a user pastes an image open a popup with possible compression rates and resizing in width/height (keep same ratio). Add some quick select like 800px width or whatever might be reasonable
+
+Zettelkasten App Requirements
+- Each zettel has frontmatter with 'tags'. There are no folders. Tags will be the equivalent of a folder with the feature, that one file can have multiple tags
+- The zettelkasten itself can look similar to the notes app, with some changes
+  - Zettels cannot be pinned. If a Zettel is open with double click it stays focused. An open with single-click closes it when another Zettel is opened
+  - Use an equal top row as the notes app with add, search, filter, settings, home. Also add a camera icon to take a picture or upload one
+  - In the tag column on the left add a '+' for each tag in the list to add a zettel. Implement this for the notes as well
+  - Although similar, keep notes and zettelkasten code strictly separated. In the future I might want to make major changes to either app without touching the other
+- Add links inbetween zettels via `[[ .. ]]` when user types `[[` already show the a list of most recent Zettels, if user starts Typing then suggest zettels that fit. Only search in the title of a zettel if user types. 
+- A title of a Zettel is its first row with `#`. 
+- Use the typical shortcuts
+  - Ctrl + f searches within the zettel
+  - Ctrl + Shift + f searches all zettels
+  - Ctrl + h is search and replace
+
+If you think an initial zettelkasten needs more features, then suggest them and ask me.
+```
+</pasted_content id="4bfc">
+
+---
+
+Lets quickly chat about this, since I have a few questions before implementation. What does introduction of CodeMirror bring? Any issues, security concerns, etc? I always said to have markdown editor in shared, you always recommended to have this in zettelkasten only. Why? We mirror all images, will it work on a phone if the repo reaches 1 GB? Any other suggestions or recommendations from your side regarding the general layout, features, etc? I am not an expert in this. I just want a responsive, nice working app.
+
+---
+
+Ok great. I like your suggestions. Use them. Furthermore, keep the full markdown editor to the zettelkasten. Leave the notes and calendar alone. This makes separate development of apps easier and the calendar more responsive. I wouldn't use a full-blown markdown editor anyway. for the notes I will add image support separately.
+
+---
+
+commit. Then implement, commit and push. I will then test and provide feedback.
