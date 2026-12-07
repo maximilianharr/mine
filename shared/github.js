@@ -52,8 +52,15 @@ const base64 = bytes => {
 const encode = s => base64(new TextEncoder().encode(s));
 // A queued item's content: its text, or a memo's audio as it was recorded.
 const content = async it => it.blob ? base64(new Uint8Array(await it.blob.arrayBuffer())) : encode(it.text);
-const decode = b64 =>
-  new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const bytesOf = b64 => Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0));
+const decode = b64 => new TextDecoder().decode(bytesOf(b64));
+
+// What the mirror holds: every markdown file, and the images under an app's own `imgs/` folder,
+// which a body links to and must be able to show offline. A memo's audio is neither.
+export const IMG = /^[^/]+\/imgs\/[^/]+\.(jpe?g|png|gif|webp)$/i;
+export const mirrored = path => path.endsWith('.md') || IMG.test(path);
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp' };
+export const imageType = path => TYPES[path.split('.').pop().toLowerCase()];
 
 // ---- the sync record ----------------------------------------------------------------------
 // One row, not a history: what the last attempt did, and how many times in a row it has done
@@ -135,7 +142,7 @@ async function pullNow() {
   if (tree.truncated) throw new SyncError('Tree listing truncated - repo too large for a flat pull.');
 
   const remote = new Map(tree.tree
-    .filter(t => t.type === 'blob' && t.path.endsWith('.md'))
+    .filter(t => t.type === 'blob' && mirrored(t.path))
     .map(t => [t.path, t.sha]));
   const local = new Map((await allFiles()).map(f => [f.path, f.oid]));
 
@@ -143,7 +150,9 @@ async function pullNow() {
   for (const [path, sha] of remote) {
     if (local.get(path) === sha) continue;
     const blob = await ok(await rest(`/repos/${c.owner}/${c.repo}/git/blobs/${sha}`, { config: c }), 'blob read');
-    await putFile({ path, text: decode(blob.content), oid: sha });
+    await putFile(IMG.test(path)
+      ? { path, blob: new Blob([bytesOf(blob.content)], { type: imageType(path) }), oid: sha }
+      : { path, text: decode(blob.content), oid: sha });
     changed++;
   }
   // A save made while this pull ran is in the mirror and the queue but not yet in the remote.
@@ -159,15 +168,23 @@ async function pullNow() {
 
 // ---- writes: queue locally, drain as one atomic commit ----
 
-export async function write(path, text) {
+// `base`, when given, is the oid the edit was made against - a draft kept across a reload may be
+// older than the mirror, and must then meet the newer text as a conflict, not overwrite it.
+export async function write(path, text, base) {
   const existing = await getFile(path);
   await putFile({ path, text, oid: existing?.oid });
-  await enqueue({ op: 'put', path, text, baseOid: existing?.oid ?? null, at: Date.now() });
+  await enqueue({ op: 'put', path, text, baseOid: base ?? existing?.oid ?? null, at: Date.now() });
 }
 
-// Audio, not markdown: queued like any write, but never put in the mirror, which holds `*.md`
-// only. Always a create at a fresh path, so there is no base and nothing to conflict with.
+// Audio or an image, not markdown. Always a create at a fresh path, so there is no base and
+// nothing to conflict with. An image goes into the mirror as well, so it shows at once and a pull
+// does not fetch it back; audio stays out. An image already there is the same bytes - its name is
+// their hash - and is not queued again.
 export async function writeBinary(path, blob) {
+  if (IMG.test(path)) {
+    if (await getFile(path)) return;
+    await putFile({ path, blob });
+  }
   await enqueue({ op: 'put', path, blob, baseOid: null, at: Date.now() });
 }
 
@@ -268,7 +285,8 @@ async function drainNow(message, retry) {
     }
     const blob = await ok(await rest(`/repos/${c.owner}/${c.repo}/git/blobs`,
       { config: c, method: 'POST', body: { content: await content(it), encoding: 'base64' } }), 'blob create');
-    entries.push({ path: it.path, mode: '100644', type: 'blob', sha: blob.sha, _text: it.text });
+    entries.push({ path: it.path, mode: '100644', type: 'blob', sha: blob.sha, _text: it.text,
+      _blob: IMG.test(it.path) ? it.blob : undefined });
   }
   // Everything queued turned out to be a no-op against this remote. There is nothing to commit
   // and nothing to keep: the mirror already reads the way the user left it.
@@ -299,13 +317,14 @@ async function drainNow(message, retry) {
   for (const e of entries) {
     if (e.sha === null) await delFile(e.path);
     else if (e._text !== undefined) await putFile({ path: e.path, text: e._text, oid: e.sha });
+    else if (e._blob) await putFile({ path: e.path, blob: e._blob, oid: e.sha });
   }
   await dequeue(keys);
   await setKV('commitEtag', null);   // our own commit changed the ref
   return { committed: items.length, commit: commit.sha, conflicts };
 }
 
-const strip = ({ _text, ...e }) => e;
+const strip = ({ _text, _blob, ...e }) => e;
 
 // Giving up on the queue is not just forgetting it. The mirror still holds the text that could
 // not be pushed, filed under the blob SHA it was based on, and a pull compares SHAs - so the

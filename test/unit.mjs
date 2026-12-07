@@ -16,6 +16,12 @@ import { plain, fold, index, find, snippet } from '../shared/search.js';
 import {
   buildNotes, noteOf, allTags, shows, tagOf, pathFor as notePath, noteFile, nowStamp
 } from '../notes/data.js';
+import {
+  buildZettels, zettelOf, byId, backlinks, linksOf, titleLine, pathFor as zettelPath, zettelFile,
+  renameTag
+} from '../zettelkasten/data.js';
+import { resolve } from '../shared/markdown.js';
+import { IMG, mirrored } from '../shared/github.js';
 import { parse } from '../shared/md.js';
 import { hostOf, apiBase } from '../shared/store.js';
 
@@ -421,6 +427,59 @@ eq('pinning writes pinned: true', parse(noteFile(kept, { title: 'Old', tags: [],
   '2026-11-26T10:00:00Z').text).data.pinned, true);
 ok('and unpinning drops the key', !('pinned' in parse(noteFile(pinned[0],
   { title: 'Old pinned', tags: [], pinned: false, body: '' }).text).data));
+
+// ---- zettelkasten ----------------------------------------------------------------------------
+
+const zf = (path, text) => ({ path, text, oid: 'o-' + path });
+const zettels = buildZettels([
+  zf('zettelkasten/2026/11/202611281015-ab12.md', '---\ncreated: 2026-11-28T10:15:00Z\nupdated: 2026-11-28T10:40:00Z\ntags:\n  - Method\n---\n# One idea\n\nbody'),
+  zf('zettelkasten/2026/12/202612071430-k3f9.md', '---\nupdated: 2026-12-07T15:00:00Z\ntags:\n  - method\n  - reading\n---\n# Grows\n\nsee [[202611281015-ab12]] and [[ 202611281015-ab12 ]]'),
+  zf('zettelkasten/2026/12/202612051200-c7d8.md', '---\nupdated: 2026-12-05T12:00:00Z\n---\n# Reading\n\n[[202611281015-ab12]] [[nope]]'),
+  zf('zettelkasten/2026/10/202610010900-hand.md', 'intro\n\n## Hand title\n'),
+  zf('zettelkasten/imgs/0123456789abcdef.jpg', undefined),
+  zf('zettelkasten/2026/12/202612071430-k3f9.conflict-20261207.md', '---\nconflictOf: x\n---\n# Copy\n'),
+  zf('notes/2026/11/x.md', '# Not a zettel')
+]);
+eq('zettels are only the folder\'s markdown, newest update first, no conflict copies',
+  zettels.map(z => z.title), ['Grows', 'Reading', 'One idea', 'Hand title']);
+eq('the id is the file name', zettels[0].id, '202612071430-k3f9');
+eq('the title is line 1 without its #', titleLine('# How it grows \nbody'), 'How it grows');
+eq('a line 1 that is not a # heading is no title', [titleLine('intro\n# later'), titleLine('## two')], ['', '']);
+eq('a hand-written file is titled by its first heading anywhere', zettels[3].title, 'Hand title');
+eq('and dated by the time in its id', zettels[3].updated, '2026-10-01T09:00:00Z');
+eq('tags are lower case', zettels[2].tags, ['method']);
+eq('byId finds a zettel in any month folder', byId(zettels).get('202611281015-ab12')?.title, 'One idea');
+eq('links are the ids in [[ ]], trimmed', [...linksOf('a [[x]] b [[ y ]] [[x]]')], ['x', 'y']);
+eq('backlinks are every zettel linking here, newest first',
+  backlinks(zettels, '202611281015-ab12').map(z => z.title), ['Grows', 'Reading']);
+eq('a zettel nobody links to has none', backlinks(zettels, '202612071430-k3f9').length, 0);
+eq('a new zettel is filed by its creation month under its id',
+  zettelPath('2026-12-07T14:30:05Z', 'k3f9'), 'zettelkasten/2026/12/202612071430-k3f9.md');
+const zs = zettelFile({ ...zettels[1], data: { ...zettels[1].data, source: 'phone', title: 'stale?' } },
+  { tags: ['reading'], body: '# Grows more\n' }, '2026-12-08T10:00:00Z');
+eq('a save keeps a key it does not own, writes the new updated and the tags',
+  [parse(zs.text).data.source, parse(zs.text).data.updated, parse(zs.text).data.tags],
+  ['phone', '2026-12-08T10:00:00Z', ['reading']]);
+const fresh2 = zettelFile(null, { tags: [], body: '# New\n' }, '2026-12-08T10:00:00Z');
+ok('a new zettel has created equal to updated and no tags key',
+  /created: 2026-12-08T10:00:00Z\nupdated: 2026-12-08T10:00:00Z\n---/.test(fresh2.text), fresh2.text);
+ok('and is filed under its id', /^zettelkasten\/2026\/12\/202612081000-[a-z0-9]{4}\.md$/.test(fresh2.path), fresh2.path);
+const renamed = renameTag([...zettels, zettelOf(zf('zettelkasten/2026/12/202612060000-both.md',
+  '---\nupdated: 2026-12-06T00:00:00Z\ntags:\n  - method\n  - craft\n---\n# Both\n'))], 'method', 'craft');
+eq('renaming a tag rewrites every zettel carrying it', renamed.map(f => f.path.split('/').pop()),
+  ['202612071430-k3f9.md', '202611281015-ab12.md', '202612060000-both.md']);
+eq('merging with a tag already there, once', parse(renamed[2].text).data.tags, ['craft']);
+eq('and leaves updated as it was', parse(renamed[0].text).data.updated, '2026-12-07T15:00:00Z');
+eq('and the body as it was', zettelOf(renamed[0]).body, zettels[0].body);
+eq('a saved zettel reads back with its title on line 1',
+  titleLine(zettelOf({ path: 'zettelkasten/2026/12/x.md', text: fresh2.text }).body), 'New');
+
+eq('an image resolves against the file it is in',
+  resolve('../../imgs/a.jpg', 'zettelkasten/2026/12/x.md'), 'zettelkasten/imgs/a.jpg');
+eq('the mirror takes markdown and an app\'s images, not audio or deeper folders',
+  ['a/b.md', 'notes/imgs/a.jpg', 'zettelkasten/imgs/a.JPG', 'memo/audio/x.webm', 'a/imgs/b/c.jpg', 'imgs/a.jpg']
+    .map(mirrored), [true, true, true, false, false, false]);
+ok('IMG is the image half of that', IMG.test('calendar/imgs/x.png') && !IMG.test('calendar/x.md'));
 
 // ---- the GitHub host -------------------------------------------------------------------------
 

@@ -4,5 +4,7 @@ export const APPS = [
   { slug: 'calendar', label: 'calendar', files: ['index.html', 'app.js', 'data.js', 'ui.js',
       'views.js', 'kanban.js', 'popup.js', 'settings.js', 'style.css'] },
   { slug: 'notes', label: 'notes', files: ['index.html', 'app.js', 'data.js', 'style.css'] },
+  { slug: 'zettelkasten', label: 'zettelkasten', files: ['index.html', 'app.js', 'data.js', 'editor.js',
+      'image.js', 'style.css'] },
   { slug: 'memo', label: 'memo', files: ['index.html', 'app.js', 'style.css'] }
 ];

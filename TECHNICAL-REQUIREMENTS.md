@@ -456,7 +456,9 @@ headers, so a fine-grained PAT is the only no-backend path.
 **CodeMirror is vendored as one prebuilt ES module**, `shared/vendor/codemirror.mjs`: its packages
 import each other by bare name, which a page without a bundler cannot resolve. The bundle is made
 once, outside the repo, from the pinned package versions, and `VENDOR.md` records the versions and
-the exact command, as it records the one edit to `rrule.mjs`. Committing a built file is not a
+the exact command, and the one edit made to it — `style-mod` told to use a constructable
+stylesheet on a document too, since the `<style>` element it otherwise writes is blocked by the
+CSP — as it records the one edit to `rrule.mjs`. Committing a built file is not a
 build step; the repo still runs from disk. The zettelkasten imports it **only when a zettel is
 first opened**, so the list draws without waiting for it, and no other app ever loads it.
 

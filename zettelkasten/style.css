@@ -1,0 +1,146 @@
+/* Zettelkasten. Loaded after ../style.css, which carries the header, the sync line, the popups and
+   everything else shared; the three columns, the tabs, the cards and the editor are here. */
+
+/* The page is the height of the screen and each column scrolls on its own. */
+#zk { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+#zk .view { flex: 1; min-height: 0; display: grid; grid-template-columns: 11rem 18rem minmax(0, 1fr); }
+#zk .view > * { min-height: 0; overflow-y: auto; }
+.sync { flex: none; }
+
+/* ---- the tag list ---- */
+.ztagside { display: flex; flex-direction: column; gap: .1rem; padding: .7rem 0 .7rem .7rem; }
+.ztag-row { display: flex; align-items: center; border-radius: .5rem; }
+.ztag-row:hover, .ztag-row.on { background: var(--soft); }
+.ztag {
+  flex: 1; min-width: 0; padding: .35rem .6rem; font-size: .85rem; font-weight: 500; text-align: left;
+  color: var(--muted); overflow-wrap: anywhere;
+}
+.ztag-row:hover .ztag { color: var(--fg); }
+.ztag-row.on .ztag { color: var(--fg); font-weight: 700; }
+/* The `+` and the pen show on hover, and on keyboard focus so they can be reached. */
+.ztag-row .ib { width: 1.6rem; height: 1.6rem; color: var(--muted); visibility: hidden; }
+.ztag-row .ib svg { width: .9rem; height: .9rem; }
+.ztag-row:hover .ib, .ztag-row:focus-within .ib { visibility: visible; }
+.ztag-row .ib:hover { color: var(--fg); }
+
+/* ---- the list ---- */
+.zlist { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; }
+.zcard {
+  flex: none; padding: .65rem .8rem .55rem; background: var(--raise); border: 1px solid var(--line);
+  border-radius: .8rem; cursor: pointer; overflow: hidden; user-select: none;
+}
+.zcard:hover { border-color: var(--muted); }
+.zcard.open { border-color: var(--link); }
+.ztitle { margin: 0 0 .25rem; font-family: var(--serif); font-size: 1.05rem; line-height: 1.3; }
+/* About four lines. */
+.zbody { max-height: 6.2rem; overflow: hidden; }
+.zbody .md-p, .zbody .md-list { font-size: .82rem; }
+.zbody .md-img { max-height: 4rem; }
+.zfoot {
+  display: flex; gap: .6rem; justify-content: space-between; align-items: baseline;
+  margin-top: .35rem; font-size: .75rem; color: var(--muted);
+}
+.ztags { min-width: 0; overflow-wrap: anywhere; }
+.zdate { flex: none; }
+.empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
+
+/* ---- what the renderer draws for this app only ---- */
+.md-img { display: block; max-width: 100%; height: auto; margin: .3rem 0; border-radius: .4rem; }
+.md-alt { color: var(--muted); font-style: italic; }
+.md-z { color: var(--link); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .2em; }
+.md-z.broken { color: var(--muted); text-decoration: line-through; }
+
+/* ---- the editor column ---- */
+.zed { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.ztabs { flex: none; display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.ztabs:empty { display: none; }
+.ztab {
+  flex: none; display: flex; align-items: center; max-width: 14rem;
+  border-right: 1px solid var(--line); color: var(--muted);
+}
+.ztab.on { color: var(--fg); background: var(--raise); box-shadow: inset 0 -2px 0 var(--link); }
+.ztab-name {
+  min-width: 0; padding: .45rem .2rem .45rem .7rem; font-size: .85rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit;
+}
+.ztab.preview .ztab-name { font-style: italic; font-weight: 500; }
+.ztab .ib { width: 1.7rem; height: 1.7rem; color: inherit; }
+.ztab .ib svg { width: .85rem; height: .85rem; }
+/* Unsaved: a dot where the x is, the x again under the pointer. */
+.ztab-x.dirty svg { display: none; }
+.ztab-x.dirty::after { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.ztab-x.dirty:hover svg { display: block; }
+.ztab-x.dirty:hover::after { display: none; }
+
+.zpanes { flex: 1; min-height: 0; overflow-y: auto; }
+.zhold { max-width: 46rem; margin: 0 auto; padding: .4rem 1.2rem 2rem; }
+.zbar { display: flex; align-items: center; gap: .3rem; min-height: 2.4rem; }
+.zbar > svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--muted); }
+.zbar .ftap { white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.zbar .spacer { flex: 1; }
+.zclose { display: none; }
+.tag-in { width: 100%; margin: .4rem 0 0; }
+
+.zback { margin-top: 1.6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.zback h3 { margin: 0 0 .3rem; font-size: .75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.zback-row { display: block; width: 100%; padding: .3rem .4rem; font-family: var(--serif); font-weight: 600; text-align: left; color: var(--link); border-radius: .4rem; }
+.zback-row:hover { background: var(--soft); }
+
+/* CodeMirror, in Mine's paper and ink. Its own theme's selectors are specific, hence the few
+   !important. */
+.zedit .cm-editor { color: var(--fg); background: none; }
+.zedit .cm-scroller { font: 1rem/1.6 var(--sans) !important; }
+.zedit .cm-editor.cm-focused { outline: none; }
+.zedit .cm-content { padding: .4rem 0 4rem; caret-color: var(--fg); }
+.zedit .cm-line { padding: 0; }
+.zedit .cm-cursor { border-left-color: var(--fg) !important; }
+.zedit .cm-selectionBackground { background: color-mix(in srgb, var(--link) 22%, transparent) !important; }
+.zedit .cm-h { font-family: var(--serif); font-weight: 700; line-height: 1.3; }
+.zedit .cm-h1 { font-size: 1.6rem; padding-bottom: .3rem; }
+.zedit .cm-h2 { font-size: 1.3rem; padding-top: .5rem; }
+.zedit .cm-h3 { font-size: 1.1rem; padding-top: .4rem; }
+.zedit .cm-md .md-img { margin: .3rem 0; }
+.zedit .cm-panels { color: var(--fg); background: var(--raise) !important; border-color: var(--line) !important; }
+.zedit .cm-search { font: .85rem var(--sans); }
+.zedit .cm-search input, .zedit .cm-search button, .zedit .cm-textfield, .zedit .cm-button {
+  display: inline-block; width: auto; margin: .15rem .2rem; padding: .25rem .45rem; font: inherit;
+  color: var(--fg); background: var(--bg) !important; border: 1px solid var(--line); border-radius: .35rem;
+}
+.zedit .cm-search label { display: inline-flex; align-items: center; gap: .2rem; margin: 0 .3rem; }
+.zedit .cm-search input[type=checkbox] { margin: 0; }
+.zedit .cm-searchMatch { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.zedit .cm-tooltip { color: var(--fg); background: var(--raise) !important; border: 1px solid var(--line) !important; border-radius: .5rem; box-shadow: var(--shadow); overflow: hidden; }
+.zedit .cm-tooltip-autocomplete > ul { font: .9rem var(--sans) !important; }
+.zedit .cm-tooltip-autocomplete > ul > li { padding: .3rem .6rem !important; }
+.zedit .cm-tooltip-autocomplete > ul > li[aria-selected] { color: var(--fg) !important; background: var(--soft) !important; }
+
+/* ---- the image popup ---- */
+.imgpop { z-index: 15; }
+.imgpop .iconbar strong { font-size: 1rem; }
+.imgprev { display: block; max-width: 100%; max-height: 40dvh; margin: .4rem auto .6rem; border-radius: .4rem; }
+.imgrow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin: .45rem 0; }
+.imgrow .slab { width: 4rem; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: .5rem; overflow: hidden; }
+.seg button { padding: .35rem .6rem; font-size: .85rem; font-weight: 500; border-radius: 0; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button.on { color: var(--fg); background: var(--soft); font-weight: 700; }
+.imgdims { display: flex; flex-basis: 100%; align-items: center; gap: .3rem; padding-left: 4.6rem; font-size: .85rem; color: var(--muted); }
+.imgnum { width: 5rem; margin: 0; padding: .35rem .4rem; }
+.imgsize { margin: .5rem 0 0; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---- a phone ---- */
+/* No tag list and no third column: the list fills the screen, and an open zettel covers it. */
+@media (max-width: 599px) {
+  #zk .view { display: block; overflow-y: auto; }
+  .ztagside, .ztabs { display: none !important; }
+  .zed { display: none; }
+  body.reading .zed {
+    display: flex; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--bg);
+    padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .zhold { padding: .3rem .8rem 2rem; }
+  .zclose { display: inline-flex; }
+  .topbar { display: flex; gap: .1rem; padding-inline: .35rem; }
+  .tb-side { flex: 1 1 0; }
+  .tb-side .nav { flex: 1; min-width: 0; padding: .3rem .1rem; }
+}

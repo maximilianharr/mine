@@ -88,24 +88,30 @@ The cards and the backlinks are drawn by `shared/markdown.js` with this app's tw
 
 `editor.js` is this app's alone; no other app imports it, and it is the only importer of
 `shared/vendor/codemirror.mjs`. `app.js` imports it with a dynamic `import()` when the first zettel
-is opened, so the list never waits on CodeMirror. `createEditor(parent, { text, path, byId,
-onChange, onSave })` returns the view, one per tab:
+is opened, so the list never waits on CodeMirror. `createEditor(parent, o)` returns a handle on
+the view, one per tab, with `insertImage(file)` for the camera and `refresh()` for when titles or
+images change under an unchanged text:
 
-- `path` is the zettel's, so a relative image resolves and a pasted one is linked relative to it.
-- `onChange(text)` writes the draft; the app compares it with the file, as notes' popup does.
-- `byId` drives the `[[id]]` widgets and the `[[` list.
-- `onSave` is bound to Ctrl+S.
+- `o.path()` is the zettel's, so a relative image resolves and a pasted one is linked relative
+  to it; a new zettel's stands in as `zettelkasten/0000/00/new.md`, the same depth it will have.
+- `o.id()` is the zettel's id, left out of the `[[` list; `o.byId()` is the id map behind the
+  `[[id]]` widgets and the list.
+- `o.image(path)` is the object URL for a repo path; `o.imgs` is where a pasted image goes.
+- `o.onChange(text)` writes the draft; `o.onImage({ path, blob })` hands over a pasted image;
+  `o.onOpen(id)` follows a link; `o.onSave()` is bound to Ctrl+S.
 
 **The live preview** is CodeMirror decorations: a line holding the cursor or the selection is left
 as text; every other line has its links, images, `[[ ]]`, headings and emphasis replaced by
 widgets drawn by `shared/markdown.js`'s inline rendering, so the editor and the cards cannot show
 the same text differently.
 
-**Styles.** CodeMirror injects its stylesheet through `style-mod`, which uses constructable
-stylesheets (`adoptedStyleSheets`) where the browser has them — every browser Mine supports — and
-the CSP's `style-src`, which `default-src 'self'` sets, does not apply to those. Its DOM is built
-with `createElement`, so Trusted Types should cost nothing. **Both are checked in the browser
-suite rather than assumed**: a blocked stylesheet fails silently into an unstyled editor.
+**Styles.** CodeMirror injects its stylesheet through `style-mod`, which on a document writes a
+`<style>` element — and `default-src 'self'` blocks that, silently, leaving an unstyled editor.
+Inside a shadow root `style-mod` uses a constructable stylesheet (`adoptedStyleSheets`) instead,
+which the CSP does not govern; the vendored bundle carries a one-line edit so it does the same on a
+document ([shared/vendor/VENDOR.md](../shared/vendor/VENDOR.md#codemirror)). Its DOM is built with
+`createElement`, so Trusted Types cost nothing. **Both are checked in the browser suite**: with
+the edit undone, the check that the editor is styled and no CSP violation is reported goes red.
 
 `image.js` is the image popup: it draws the image to a canvas at the chosen size, encodes it with
 `canvas.toBlob(…, 'image/jpeg', q)`, hashes the bytes with `crypto.subtle.digest('SHA-256')` and
@@ -119,8 +125,9 @@ with the file as opened; the disk shows when the two differ.
 
 **The tabs and their drafts are kept in IndexedDB**, under `zettelkasten.tabs` in `kv`: the open
 ids in order, which is the preview, which is focused, and per tab the draft with the `oid` of the
-file it was opened from. It is written as a draft changes — debounced, a fraction of a second
-after typing stops — and on `pagehide`, the last event a killed phone app reliably gets. Boot
+file it was opened from. Typing is written a fraction of a second after it stops; opening,
+closing and saving a tab are written at once, since a reload may follow straight after; and
+`pagehide` and a hidden page write it too, the last events a killed phone app reliably gets. Boot
 reopens it. A saved or discarded tab's draft is removed at once. A draft whose `oid` no longer
 matches the mirror is still restored as it was; saving it queues it with that `oid` as its base,
 so the drain sees a true conflict and keeps both versions, as it does for any save.

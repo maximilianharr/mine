@@ -152,8 +152,35 @@ def memo():
             for i, (p, fm, body) in enumerate(MEMO)]
 
 
+# Zettels in three month folders linking each other by id, one link to an id that does not exist,
+# tags shared between them, one untagged carrying a key the app does not own, one showing an image
+# (whose bytes the suite puts in the mirror, since JSON cannot carry them), and one written by hand
+# with no frontmatter and no heading on line 1. The dates are fixed: nothing here is on a grid.
+ZETTELS = [
+    ("2026/11/202611281015-ab12", "created: 2026-11-28T10:15:00Z\nupdated: 2026-11-28T10:40:00Z\n"
+     "tags:\n  - method", "# One idea per slip\n\nA zettel holds **one** idea."),
+    ("2026/12/202612071430-k3f9", "created: 2026-12-07T14:30:00Z\nupdated: 2026-12-07T15:02:11Z\n"
+     "tags:\n  - method\n  - reading",
+     "# How a slip-box grows\n\nFrom links, as [[202611281015-ab12]] says, not [[209901010000-gone]].\n\n"
+     "See [Zettlr](https://www.zettlr.com)."),
+    ("2026/12/202612051200-c7d8", "created: 2026-12-05T12:00:00Z\nupdated: 2026-12-05T12:30:00Z\n"
+     "tags:\n  - reading", "# Reading list\n\nStart with [[202611281015-ab12]].\n\n"
+     "![cover](../../imgs/0123456789abcdef.jpg)\n\nEnd of the list."),
+    ("2026/12/202612020900-u1u1", "created: 2026-12-02T09:00:00Z\nupdated: 2026-12-02T09:10:00Z\n"
+     "source: phone", "# Loose idea\n\nNothing tagged here."),
+    ("2026/10/hand-written", None, "Some intro line\n\n# Hand title\n\nWritten by hand."),
+]
+
+
+def zettelkasten():
+    return [{"path": "zettelkasten/%s.md" % p, "oid": "z%d" % i,
+             "text": ("---\n%s\n---\n" % fm if fm else "") + body + "\n"}
+            for i, (p, fm, body) in enumerate(ZETTELS)]
+
+
 # The tile screen reads no files of its own: what it needs is the config the seed writes anyway.
-FIXTURES = {"calendar": calendar, "notes": notes, "memo": memo, "mine": lambda: []}
+FIXTURES = {"calendar": calendar, "notes": notes, "memo": memo, "zettelkasten": zettelkasten,
+            "mine": lambda: []}
 
 PREFIX = "/__fixture/"
 

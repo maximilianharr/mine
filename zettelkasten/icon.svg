@@ -1,0 +1,5 @@
+<svg width="100" height="100" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Two slips of paper joined by a link, in the calendar icon's style. -->
+    <path d="M3 4h8v7H3zM13 13h8v7h-8z" />
+    <path d="M11 7.5h3.5v5.5" />
+</svg>

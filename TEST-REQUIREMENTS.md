@@ -147,13 +147,16 @@ the commit again and the file arrives — stored on the 200, it answered 304 and
 good. That the tree is read **by the commit's tree SHA**, not the branch name. And that two
 `createSync()`s refreshing at once — the calendar and notes open side by side — **never have two
 requests in flight together**, which is the Web Lock and not the per-page chain. Each of the six
-goes red with the fixes in `shared/github.js` and `shared/sync.js` reverted.
+goes red with the fixes in `shared/github.js` and `shared/sync.js` reverted. The same tree carries
+an image under `zettelkasten/imgs/` and a recording under `memo/audio/`: the image arrives in the
+mirror as its bytes, typed by its name, and the recording does not.
 
 **Local mode**, against a folder in the origin-private file system — a real, already-granted
 `FileSystemDirectoryHandle`, since the picker cannot be driven headless — with `window.fetch`
 made to throw, so any request to GitHub fails the run. That the setup screen offers the folder;
 that a first read mirrors the markdown and the files under an `<app>/imgs/` folder and nothing
-else — not under a dot-folder, not any other non-`.md` — and a second read changes nothing; that a save and a delete reach the disk; that a path saved twice is
+else — not under a dot-folder, not any other non-`.md` — and a second read changes nothing; that an image written by `writeBinary` is in the mirror before the
+write and in the folder byte for byte after it; that a save and a delete reach the disk; that a path saved twice is
 written once with no conflict; that a save against text a `git pull` has since replaced is kept
 as a `.conflict` copy while the file keeps git's text; that a file git brought in is read on the
 next refresh; that with permission back at `prompt` the line asks for it, a click grants and
@@ -781,11 +784,12 @@ the popup's `x` inserts nothing. That the fixture's image is drawn from the mirr
 file input has `accept="image/*"` and no `capture`; that a file given to it with a tab focused
 inserts at the cursor, and with no tab open makes a new zettel holding `# ` and the image.
 
-**Drafts kept.** That an edited preview tab and a kept tab, both unsaved, come back after a
-reload in the same order, the same one focused and the preview still italic, each with its text
-and its disk showing; that a saved tab's draft and a discarded one's are gone after a reload; and
-that a draft whose file a pull has since changed is restored as typed, and its save leaves a
-`.conflict` copy rather than overwriting the other device's edit.
+**Drafts kept.** That unsaved tabs and a preview come back after a reload in the same order, the
+same one focused and the preview still italic, each with its text and its disk showing; that a
+saved tab's draft and a discarded one's are gone after a reload; and that a draft whose file a pull
+has since changed is restored as typed, and its save is queued **against the oid it was made on**,
+not the newer one — which is what makes a drain keep both versions, checked for the drain itself
+under the tile screen's local mode.
 
 **Backlinks.** That a zettel linked from two others lists both titles under its body, newest first,
 and that one opens as a preview tab; that a zettel nobody links to shows no backlinks section; and

@@ -241,6 +241,32 @@ eq('and system hands the bar back to the device',
 // rather than through any one app's screens. It builds nodes and never markup, so a body
 // carrying a script tag shows that tag as text and adds nothing to the document.
 
+const rich = await ev(`(async () => {
+  const { render } = await import('/shared/markdown.js');
+  const text = '![cover](../../imgs/a.jpg) ![gone](../../imgs/b.jpg) ![far](https://example.com/x.png) [[k3f9]] [[nope]] **bold** and *it*';
+  const plain = document.createElement('div');
+  plain.append(render(text));
+  const opts = { path: 'zettelkasten/2026/12/x.md', image: p => p === 'zettelkasten/imgs/a.jpg' ? 'blob:fake' : null,
+    links: id => id === 'k3f9' ? { title: 'A zettel' } : null };
+  const b = document.createElement('div');
+  const before = performance.getEntriesByType('resource').length;
+  b.append(render(text, opts));
+  return { plainImgs: plain.querySelectorAll('img').length, plainText: plain.textContent,
+    imgs: [...b.querySelectorAll('img')].map(i => i.getAttribute('src')),
+    alt: [...b.querySelectorAll('.md-alt')].map(n => n.textContent),
+    links: [...b.querySelectorAll('a')].map(a => a.textContent + ' ' + a.getAttribute('href')),
+    z: [...b.querySelectorAll('.md-z')].map(n => n.textContent + (n.classList.contains('broken') ? ' (broken)' : '')),
+    fetched: performance.getEntriesByType('resource').slice(before).map(e => e.name),
+    marks: [...b.querySelectorAll('strong, em')].map(n => n.tagName + ':' + n.textContent) };
+})()`);
+eq('without options images and [[id]] render as they always have', [rich.plainImgs, rich.plainText.includes('[[k3f9]]')], [0, true]);
+eq('with them an image in the repo is drawn from the mirror', rich.imgs, ['blob:fake']);
+eq('one the mirror lacks is its alt text', rich.alt, ['gone']);
+eq('one from elsewhere is a link with its alt text, never an img', rich.links, ['far https://example.com/x.png']);
+eq('and nothing is fetched', rich.fetched, []);
+eq('[[id]] is the target\'s title, or struck through', rich.z, ['A zettel', 'nope (broken)']);
+eq('and bold and italic still render beside them', rich.marks, ['STRONG:bold', 'EM:it']);
+
 const md = await ev(`(async () => {
   const { render } = await import('/shared/markdown.js');
   const b = document.createElement('div');
@@ -298,9 +324,12 @@ const partial = await ev(`(async () => {
     if (p.endsWith('/git/trees/t2')) {
       if (failTree-- > 0) throw new TypeError('NetworkError when attempting to fetch resource.');
       return json(200, { tree: [{ type: 'blob', path: 'notes/old.md', sha: 'a1' },
-                                { type: 'blob', path: 'notes/new.md', sha: 'b2' }] });
+                                { type: 'blob', path: 'notes/new.md', sha: 'b2' },
+                                { type: 'blob', path: 'zettelkasten/imgs/ffff.jpg', sha: 'i3' },
+                                { type: 'blob', path: 'memo/audio/2026/12/x.webm', sha: 'm4' }] });
     }
     if (p.endsWith('/git/blobs/b2')) return json(200, { content: btoa('new') });
+    if (p.endsWith('/git/blobs/i3')) return json(200, { content: btoa(String.fromCharCode(255, 216, 255, 0, 7)) });
     return json(404, {});
   };
   let first = '';
@@ -308,6 +337,8 @@ const partial = await ev(`(async () => {
   const etagAfterFailure = await getKV('commitEtag');
   const second = await pull();
   const mirror = (await allFiles()).map(f => f.path).sort();
+  const img = (await allFiles()).find(f => f.blob);
+  const image = img && [img.blob.type, [...new Uint8Array(await img.blob.arrayBuffer())], img.oid];
   const treeAsked = urls.find(u => u.startsWith('git/trees/'));
 
   // Two screens at once: each refresh is a commit check, and the lock keeps one from starting
@@ -315,12 +346,15 @@ const partial = await ev(`(async () => {
   most = 0;
   const line = () => document.createElement('p');
   await Promise.all([createSync({ line: line() }).refresh(), createSync({ line: line() }).refresh()]);
-  return { first, etagAfterFailure, second, mirror, treeAsked, inFlight: most };
+  return { first, etagAfterFailure, second, mirror, image, treeAsked, inFlight: most };
 })()`);
 ok('a pull that dies partway fails', /NetworkError/.test(partial.first), partial.first);
 eq('and leaves the ETag it started from', partial.etagAfterFailure, '"c1"');
-eq('so the next pull fetches the commit again', partial.second, { changed: 1 });
-eq('and the file it missed arrives', partial.mirror, ['notes/new.md', 'notes/old.md']);
+eq('so the next pull fetches the commit again', partial.second, { changed: 2 });
+eq('and the files it missed arrive: markdown and an app\'s image, never audio', partial.mirror,
+  ['notes/new.md', 'notes/old.md', 'zettelkasten/imgs/ffff.jpg']);
+eq('the image is mirrored as its bytes, typed by its name', partial.image,
+  ['image/jpeg', [255, 216, 255, 0, 7], 'i3']);
 ok('the tree read is the checked commit\'s, not the branch\'s',
   partial.treeAsked?.startsWith('git/trees/t2'), partial.treeAsked);
 eq('two screens syncing at once take turns', partial.inFlight, 1);
@@ -361,12 +395,14 @@ const local = await ev(`(async () => {
   await put('notes/n.md', 'n1');
   await put('.git/HEAD.md', 'not data');
   await put('notes/readme.txt', 'not markdown');
+  await put('zettelkasten/imgs/aa.jpg', new Uint8Array([255, 216, 1, 2]));
   await setConfig({ mode: 'local', dir, name: dir.name });
   window.fetch = async () => { throw new Error('local mode went to the network'); };
 
   const out = {};
   out.first = await pull();
   out.mirror = (await allFiles()).map(f => f.path).sort();
+  out.imgBytes = [...new Uint8Array(await (await getFile('zettelkasten/imgs/aa.jpg')).blob.arrayBuffer())];
   out.again = await pull();
 
   await write('calendar/b.md', 'b1');
@@ -402,6 +438,15 @@ const local = await ev(`(async () => {
   out.audioRead = await pull();
   out.audioMirror = (await allFiles()).some(f => f.path.startsWith('memo/'));
 
+  // An image: written to the folder, and into the mirror at once, so it shows before the write.
+  await writeBinary('zettelkasten/imgs/bb.jpg', new Blob([new Uint8Array([255, 216, 9])], { type: 'image/jpeg' }));
+  out.imgEarly = !!(await getFile('zettelkasten/imgs/bb.jpg'))?.blob;
+  await drain();
+  let z = dir;
+  for (const p of ['zettelkasten', 'imgs']) z = await z.getDirectoryHandle(p);
+  out.imgWritten = [...new Uint8Array(await (await (await z.getFileHandle('bb.jpg')).getFile()).arrayBuffer())];
+  out.imgRead = await pull();
+
   // The permission gone back to 'prompt': the line asks, and a click on it grants and syncs.
   const proto = FileSystemDirectoryHandle.prototype, q = proto.queryPermission;
   proto.queryPermission = async () => 'prompt';
@@ -418,9 +463,10 @@ const local = await ev(`(async () => {
   out.opened = opened;
   return out;
 })()`);
-eq('a first read mirrors the markdown in the folder, and nothing under a dot-folder',
-  local.mirror, ['calendar/a.md', 'notes/n.md']);
-eq('and reports what it read', local.first, { changed: 2, unchanged: false });
+eq('a first read mirrors the markdown and an app\'s images, nothing under a dot-folder',
+  local.mirror, ['calendar/a.md', 'notes/n.md', 'zettelkasten/imgs/aa.jpg']);
+eq('an image as its bytes', local.imgBytes, [255, 216, 1, 2]);
+eq('and reports what it read', local.first, { changed: 3, unchanged: false });
 eq('a second read with nothing changed changes nothing', local.again, { changed: 0, unchanged: true });
 eq('a save is written to the folder', local.b, 'b1');
 eq('and a delete removes the file', local.n, null);
@@ -433,6 +479,9 @@ eq('and the file itself keeps what git brought', local.bMirror, 'b-from-git');
 eq('a file git brought in is read on the next refresh', local.pulled, { changed: 1, unchanged: false });
 eq('a queued recording is written to the folder byte for byte', local.audio, true);
 eq('and a following read mirrors nothing from it', [local.audioRead.changed, local.audioMirror], [0, false]);
+eq('an image is in the mirror before it is written', local.imgEarly, true);
+eq('and written to the folder byte for byte', local.imgWritten, [255, 216, 9]);
+eq('and the next read finds nothing new in it', local.imgRead.changed, 0);
 eq('without access the line asks for it, and says nothing else', local.asking,
   'folder access needed — click to allow');
 eq('a click on it grants and reads the folder', local.granted, 'in sync');

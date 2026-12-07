@@ -14,6 +14,7 @@ calendar, notes, zettelkasten, diary — so it stays portable and free of vendor
 | [TEST-REQUIREMENTS.md](TEST-REQUIREMENTS.md) | what is checked before a change ships, and how |
 | [calendar/](calendar/) | the calendar app, with its own pair of docs |
 | [notes/](notes/) | the notes app, with its own pair of docs |
+| [zettelkasten/](zettelkasten/) | the zettelkasten app, with its own pair of docs |
 | [CLAUDE.md](CLAUDE.md) | how to find your way around without reading all of it |
 
 ## Layout
@@ -25,7 +26,7 @@ shared/   apps.js store.js github.js md.js        used by every app
           markdown.js prefs.js ui.js sync.js
           search.js drag.js
           vendor/
-calendar/ notes/                                  one folder per app
+calendar/ notes/ zettelkasten/                    one folder per app
 test/                                             the checks: test/run.sh
 ```
 
@@ -46,4 +47,5 @@ app, stored on the device, and scoped so it can only touch that data repo.
 The main app, the sync layer and the on-device checks are done and verified end to end against a
 real repo. The calendar is built — the five views, the kanban, the entry popup and its field
 popups, the filter and the settings — and so are notes, a Keep-like grid of tagged markdown
-notes; `test/run.sh` covers both.
+notes, and the zettelkasten, linked markdown zettels in a live-preview editor; `test/run.sh`
+covers them all.

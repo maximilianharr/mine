@@ -6,12 +6,14 @@
 // queue onto the folder. A file's `oid` is the SHA-1 of its text, which plays the part the blob
 // SHA plays against GitHub: the base a queued change was made against.
 import { getConfig, allFiles, putFile, delFile, queued, dequeue } from './store.js';
+import { IMG, mirrored, imageType } from './github.js';
 import { parse, serialize } from './md.js';
 
 export const supported = () => 'showDirectoryPicker' in globalThis;
 
 export async function hash(text) {
-  const d = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(text));
+  const d = await crypto.subtle.digest('SHA-1',
+    typeof text === 'string' ? new TextEncoder().encode(text) : await text.arrayBuffer());
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -33,12 +35,13 @@ async function root() {
   return dir;
 }
 
-// Dot-folders are skipped, `.git` above all; only markdown is mirrored, as against GitHub.
+// Dot-folders are skipped, `.git` above all; only markdown and an app's images are mirrored, as
+// against GitHub.
 async function* walk(dir, prefix = '') {
   for await (const [name, h] of dir.entries()) {
     if (name.startsWith('.')) continue;
     if (h.kind === 'directory') yield* walk(h, `${prefix}${name}/`);
-    else if (name.endsWith('.md')) yield [`${prefix}${name}`, h];
+    else if (mirrored(`${prefix}${name}`)) yield [`${prefix}${name}`, h];
   }
 }
 
@@ -83,10 +86,12 @@ export async function readFolder() {
   let changed = 0;
   for await (const [path, h] of walk(dir)) {
     seen.add(path);
-    const text = await (await h.getFile()).text();
-    const oid = await hash(text);
+    const file = await h.getFile();
+    const img = IMG.test(path);
+    const data = img ? new Blob([await file.arrayBuffer()], { type: imageType(path) }) : await file.text();
+    const oid = await hash(data);
     if (local.get(path) === oid) continue;
-    await putFile({ path, text, oid });
+    await putFile(img ? { path, blob: data, oid } : { path, text: data, oid });
     changed++;
   }
   const pending = new Set((await queued()).map(i => i.path));
@@ -133,8 +138,12 @@ export async function writeFolder() {
       if (await fileAt(dir, it.path)) await removeAt(dir, it.path);
       continue;
     }
-    // A memo's audio goes to disk as it is and stays out of the mirror.
-    if (it.blob) { await writeAt(dir, it.path, it.blob); continue; }
+    // A memo's audio goes to disk as it is and stays out of the mirror; an image is in it.
+    if (it.blob) {
+      await writeAt(dir, it.path, it.blob);
+      if (IMG.test(it.path)) await putFile({ path: it.path, blob: it.blob, oid: await hash(it.blob) });
+      continue;
+    }
     await writeAt(dir, it.path, it.text);
     await putFile({ path: it.path, text: it.text, oid: await hash(it.text) });
   }

@@ -1,7 +1,7 @@
 import { APPS } from './shared/apps.js';
 import { getConfig, apiBase } from './shared/store.js';
 
-const VERSION = '2026-12-01.2';
+const VERSION = '2026-12-07.1';
 const CACHE = `mine-${VERSION}`;
 
 const SHELL = [
@@ -10,6 +10,7 @@ const SHELL = [
   './shared/markdown.js', './shared/prefs.js', './shared/ui.js', './shared/sync.js',
   './shared/search.js', './shared/drag.js', './shared/local.js',
   './shared/vendor/js-yaml.mjs', './shared/vendor/rrule.mjs', './shared/vendor/tslib.mjs',
+  './shared/vendor/codemirror.mjs',
   ...APPS.flatMap(a => [`./${a.slug}/`, `./${a.slug}/icon.svg`,
     ...(a.files || []).map(f => `./${a.slug}/${f}`)])
 ];
