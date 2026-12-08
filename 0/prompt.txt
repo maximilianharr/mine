@@ -1,0 +1,9 @@
+.
+
+---
+
+make the zlist and ztagside of of zettelkasten app resizeable in width and hide-able with a '<' icon at the top of the vertical line. '<' hides both zlist and ztagside. For desktop this can also be done via 'Ctrl b'. in Zlist only show title so that user can see more recent zettels.
+
+---
+
+commit and push. Also remove the scrollbar of zlist. I don't want to see it. Its ok to see the list of zettels without the scrollbar right of it. Then commit and push again.
