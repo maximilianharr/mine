@@ -50,6 +50,9 @@
 
 /* ---- the list ---- */
 .zlist { display: flex; flex-direction: column; gap: .1rem; padding: .7rem .5rem; }
+/* It scrolls, without a scrollbar. */
+.zlist { scrollbar-width: none; }
+.zlist::-webkit-scrollbar { display: none; }
 .zcard { flex: none; padding: .3rem .6rem; border-radius: .5rem; cursor: pointer; user-select: none; }
 .zcard:hover { background: var(--soft); }
 .zcard.open { color: var(--link); }
