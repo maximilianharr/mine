@@ -3,8 +3,33 @@
 
 /* The page is the height of the screen and each column scrolls on its own. */
 #zk { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
-#zk .view { flex: 1; min-height: 0; display: grid; grid-template-columns: 11rem 18rem minmax(0, 1fr); }
+#zk .view {
+  --tagw: 11rem; --listw: 18rem;
+  position: relative; flex: 1; min-height: 0; display: grid;
+  grid-template-columns: var(--tagw) var(--listw) minmax(0, 1fr);
+}
 #zk .view > * { min-height: 0; overflow-y: auto; }
+
+/* The two column edges are dragged to resize; the `<` at the top of the list's edge folds the
+   tag list and the list away, and points the other way to bring them back. */
+.zgrip { position: absolute; top: 0; bottom: 0; z-index: 2; width: .5rem; margin-left: -.25rem; cursor: col-resize; }
+#grip-tags { left: var(--tagw); }
+#grip-list { left: calc(var(--tagw) + var(--listw)); }
+.zgrip:hover, .zgrip.drag { background: linear-gradient(var(--link), var(--link)) center / 2px 100% no-repeat; }
+.zfold {
+  position: absolute; top: .45rem; left: calc(var(--tagw) + var(--listw)); z-index: 3;
+  display: flex; align-items: center; justify-content: center;
+  width: 1.3rem; height: 1.3rem; margin-left: -.65rem; padding: 0;
+  color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 50%;
+}
+.zfold:hover { color: var(--fg); border-color: var(--muted); }
+.zfold svg { width: .8rem; height: .8rem; }
+#zk .view.folded { grid-template-columns: minmax(0, 1fr); }
+.view.folded .ztagside, .view.folded .zlist, .view.folded .zgrip { display: none; }
+.view.folded .zfold { left: 0; margin-left: .2rem; }
+.view.folded .zfold svg { transform: scaleX(-1); }
+.view.folded .zed { padding-left: 1.7rem; border-left: 0; }
+.dragging { cursor: col-resize; user-select: none; }
 .sync { flex: none; }
 
 /* ---- the tag list ---- */
@@ -24,24 +49,14 @@
 .ztag-row .ib:hover { color: var(--fg); }
 
 /* ---- the list ---- */
-.zlist { display: flex; flex-direction: column; gap: .6rem; padding: .7rem; }
-.zcard {
-  flex: none; padding: .65rem .8rem .55rem; background: var(--raise); border: 1px solid var(--line);
-  border-radius: .8rem; cursor: pointer; overflow: hidden; user-select: none;
+.zlist { display: flex; flex-direction: column; gap: .1rem; padding: .7rem .5rem; }
+.zcard { flex: none; padding: .3rem .6rem; border-radius: .5rem; cursor: pointer; user-select: none; }
+.zcard:hover { background: var(--soft); }
+.zcard.open { color: var(--link); }
+.ztitle {
+  margin: 0; font-family: var(--serif); font-size: .95rem; font-weight: 600; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.zcard:hover { border-color: var(--muted); }
-.zcard.open { border-color: var(--link); }
-.ztitle { margin: 0 0 .25rem; font-family: var(--serif); font-size: 1.05rem; line-height: 1.3; }
-/* About four lines. */
-.zbody { max-height: 6.2rem; overflow: hidden; }
-.zbody .md-p, .zbody .md-list { font-size: .82rem; }
-.zbody .md-img { max-height: 4rem; }
-.zfoot {
-  display: flex; gap: .6rem; justify-content: space-between; align-items: baseline;
-  margin-top: .35rem; font-size: .75rem; color: var(--muted);
-}
-.ztags { min-width: 0; overflow-wrap: anywhere; }
-.zdate { flex: none; }
 .empty { padding: 2rem 1rem; text-align: center; color: var(--muted); }
 
 /* ---- what the renderer draws for this app only ---- */
@@ -52,7 +67,7 @@
 
 /* ---- the editor column ---- */
 .zed { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
-.ztabs { flex: none; display: flex; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.ztabs { flex: none; display: flex; overflow-x: auto; padding-left: .6rem; border-bottom: 1px solid var(--line); }
 .ztabs:empty { display: none; }
 .ztab {
   flex: none; display: flex; align-items: center; max-width: 14rem;
@@ -132,7 +147,7 @@
 /* No tag list and no third column: the list fills the screen, and an open zettel covers it. */
 @media (max-width: 599px) {
   #zk .view { display: block; overflow-y: auto; }
-  .ztagside, .ztabs { display: none !important; }
+  .ztagside, .ztabs, .zgrip, .zfold { display: none !important; }
   .zed { display: none; }
   body.reading .zed {
     display: flex; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--bg);

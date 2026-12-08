@@ -4,9 +4,8 @@
 // this app's own, in ./editor.js, loaded only once a zettel is opened.
 import { getConfig, getKV, setKV, allFiles } from '../shared/store.js';
 import { createSync, renderLogs } from '../shared/sync.js';
-import { render as markdown } from '../shared/markdown.js';
 import { openSearch, refreshSearch } from '../shared/search.js';
-import { loadPrefs, applyTheme, setPref, formatDate, THEMES, DATE_FORMATS } from '../shared/prefs.js';
+import { loadPrefs, applyTheme, setPref, THEMES, DATE_FORMATS } from '../shared/prefs.js';
 import {
   $, el, icon, iconBtn, addIcons, openPop, openRowPop, openCentred, closePops, registerPops,
   row, choose, toggle, phone
@@ -42,41 +41,22 @@ function holdImage({ path, blob }) {
   if (!urls.has(path)) urls.set(path, URL.createObjectURL(blob));
 }
 
-const renderOpts = path => ({ path, image: imageUrl, links: id => S.byId.get(id) ?? null });
-
 // ---- the list ----------------------------------------------------------------------------------
-
-function dayOf(v) {
-  const d = new Date(v);
-  if (!String(v).includes('T') || isNaN(d)) return String(v).slice(0, 10);
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
 
 const tagLine = tags => tags.map(t => `#${t}`).join(' ');
 
-// The body under the title line.
-const rest = z => titleLine(z.body) ? z.body.split('\n').slice(1).join('\n') : z.body;
-
+// Only the title, one line, so the list shows as many zettels as fit.
 function card(z) {
   const c = el('article', 'zcard');
   c.tabIndex = 0;
   c.dataset.path = z.path;
+  c.title = z.title;
   if (tabOf(z.path)) c.classList.add('open');
   c.append(el('h2', 'ztitle', z.title));
-  if (rest(z).trim()) {
-    const b = el('div', 'zbody');
-    b.append(markdown(rest(z), renderOpts(z.path)));
-    c.append(b);
-  }
-  const foot = el('div', 'zfoot');
-  foot.append(el('span', 'ztags', tagLine(z.tags)),
-    el('span', 'zdate', z.updated ? formatDate(dayOf(z.updated), S.prefs.dateFormat) : ''));
-  c.append(foot);
-  // A single click is a preview, a double click keeps it; a link in the card is a link.
+  // A single click is a preview, a double click keeps it.
   // The second click of a double click is told by its count, not by a dblclick event: the first
   // click redraws the list, and a dblclick needs both clicks on one element.
-  c.addEventListener('click', e => { if (!e.target.closest('a')) openZettel(z, e.detail < 2); });
+  c.addEventListener('click', e => openZettel(z, e.detail < 2));
   c.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target === c) openZettel(z, false); });
   return c;
 }
@@ -423,6 +403,12 @@ $('#ask-discard').addEventListener('click', async () => {
 });
 
 addEventListener('keydown', e => {
+  // Ctrl+B folds the tag list and the list away, or brings them back.
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !phone()) {
+    e.preventDefault();
+    fold(!$('#view').classList.contains('folded'));
+    return;
+  }
   // Ctrl+Shift+F searches every zettel, from anywhere in the app.
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
     e.preventDefault();
@@ -650,6 +636,52 @@ const search = () => openSearch({
 });
 $('#search-btn').addEventListener('click', search);
 
+// ---- the column widths and the fold --------------------------------------------------------------
+// Kept on the device, like the tabs. The editor keeps at least 20rem.
+
+const LAYOUT = { tagw: 176, listw: 288, folded: false };
+
+function layout() {
+  const v = $('#view');
+  v.style.setProperty('--tagw', `${LAYOUT.tagw}px`);
+  v.style.setProperty('--listw', `${LAYOUT.listw}px`);
+  v.classList.toggle('folded', LAYOUT.folded);
+  const label = LAYOUT.folded ? 'Show the tags and the list (Ctrl+B)' : 'Hide the tags and the list (Ctrl+B)';
+  $('#fold').title = label;
+  $('#fold').setAttribute('aria-label', label);
+}
+
+function fold(on) {
+  LAYOUT.folded = on;
+  layout();
+  setKV('zettelkasten.layout', LAYOUT);
+}
+
+$('#fold').append(icon('chev'));
+$('#fold').addEventListener('click', () => fold(!LAYOUT.folded));
+
+for (const [grip, k, min, max] of [['#grip-tags', 'tagw', 80, 360], ['#grip-list', 'listw', 140, 640]])
+  $(grip).addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const g = e.currentTarget, x0 = e.clientX, w0 = LAYOUT[k];
+    g.setPointerCapture(e.pointerId);
+    g.classList.add('drag');
+    document.body.classList.add('dragging');
+    const move = m => {
+      const room = $('#view').clientWidth - LAYOUT.tagw - LAYOUT.listw + LAYOUT[k] - 320;
+      LAYOUT[k] = Math.round(Math.max(min, Math.min(max, room, w0 + m.clientX - x0)));
+      layout();
+    };
+    const up = () => {
+      g.removeEventListener('pointermove', move);
+      g.classList.remove('drag');
+      document.body.classList.remove('dragging');
+      setKV('zettelkasten.layout', LAYOUT);
+    };
+    g.addEventListener('pointermove', move);
+    g.addEventListener('lostpointercapture', up, { once: true });
+  });
+
 // ---- sync and boot -----------------------------------------------------------------------------
 
 const sync = createSync({ line: $('#sync'), hint: ' — tap for details', onPulled: reload });
@@ -664,6 +696,8 @@ if (!await getConfig()) {
 } else {
   $('#zk').hidden = false;
   S.ticked = new Set(await getKV('zettelkasten.tags') || []);
+  Object.assign(LAYOUT, await getKV('zettelkasten.layout'));
+  layout();
   dockable($('.topbar'), S.prefs.barPosition, pos => { S.prefs.barPosition = pos; });
   await reload();
   await restore();

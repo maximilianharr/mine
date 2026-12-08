@@ -742,14 +742,17 @@ frontmatter and no heading on line 1.
 
 **The layout.** That the header holds `+`, search, camera, filter, ☰ and ⌂ in one row and fits
 320 px; that at 1200 px the tag list, the zettel list and the editor sit side by side, and at
-360 px only the list; that the list is in `updated` order and a card carries title, rendered body,
-tags and date; and nothing scrolls sideways at 320 or 360 px, light and dark.
+360 px only the list; that the list is in `updated` order and a card carries only its title; that
+dragging the list's edge widens it, that the `<` hides the tag list and the list and the editor
+takes the width, that this outlives a reload, and that Ctrl+B brings both back at their dragged
+width and hides them again; and nothing scrolls sideways at 320 or 360 px, light and dark.
 
 **Tabs.** That a single click opens an italic preview tab and a second single click on another
 card **replaces** it; that a double click opens an upright tab that a later single click leaves
 alone; that typing in a preview tab makes it upright; that clicking an open zettel's card focuses
 its tab rather than adding one; and that closing an edited tab asks before discarding, and does
-not once `mine.confirmDiscard` is off. At 360 px, that a tap opens the zettel full-screen and its
+not once `mine.confirmDiscard` is off; and that the fixture's image is drawn from the mirror in
+the open tab. At 360 px, that a tap opens the zettel full-screen and its
 `x` returns to the list.
 
 **Saving.** That a zettel opens with no disk; that an edit shows it; that the disk and Ctrl+S each

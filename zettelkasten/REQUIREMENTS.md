@@ -53,6 +53,12 @@ every word, each at the start of a word, case and accents ignored. Enter or a cl
 The header at the top, then three columns on a desktop: the **tag list**, the **zettel list**,
 and the **editor** taking the rest.
 
+**The tag list and the zettel list are resized by dragging** the line at their right edge; the
+editor keeps at least 320 px. **A `<` at the top of the line between the list and the editor
+hides both** and the editor takes the whole width; it then sits at the left edge pointing the
+other way and brings them back. **Ctrl+B** does the same on a desktop, from anywhere in the app.
+The widths and whether they are hidden are remembered per device.
+
 ```
 [+] [search] [camera]                  [filter] [☰] [⌂]
 ```
@@ -80,9 +86,9 @@ the filter shown a second time, and clicking a tag ticks it in both. **Hovering 
 renames the tag (see [Renaming a tag](#renaming-a-tag)). `untagged` has neither — the header's
 `+` already makes an untagged zettel, and there is nothing to rename.
 
-**The zettel list** is one column of cards, the most recently updated first. A card shows the
-**title** in the serif, the body under the heading **rendered** and cut off after about four
-lines, the **tags** as `#home #shopping`, and the **updated date** in Mine's date format. With
+**The zettel list** is one column, the most recently updated first. A card shows **only the
+title**, in the serif on one line, cut with an ellipsis if it is too long, so the list holds as
+many zettels as the screen allows. With
 nothing to show it says `No zettels yet — + makes one`, or `No zettels match the filter`.
 
 **On a phone** there is no tag list — the funnel's Tags row narrows the list — and no third
@@ -167,6 +173,7 @@ It is loaded **only when the first zettel is opened**, so the list is on screen 
 - **Ctrl+F** finds within the zettel, **Ctrl+H** finds and replaces.
 - **Ctrl+S** saves the focused tab.
 - **Ctrl+Shift+F** opens the search over every zettel, from anywhere in the app.
+- **Ctrl+B** hides or shows the tag list and the zettel list, from anywhere in the app.
 - **Pasting an image** opens [the image popup](#images) and inserts `![](…)` at the cursor.
 
 Ctrl+K, Ctrl+F and Ctrl+H take the key from the browser only while the editor has focus;

@@ -134,7 +134,8 @@ so the drain sees a true conflict and keeps both versions, as it does for any sa
 
 The page's CSP adds `img-src 'self' blob:` to Mine's
 ([../TECHNICAL-REQUIREMENTS.md](../TECHNICAL-REQUIREMENTS.md#token-and-csp)). The filter is `zettelkasten.tags` in `kv`, as notes' `notes.tags`,
-`''` standing for `untagged`. The discard prompt reads `mine.confirmDiscard`; the dock is
+`''` standing for `untagged`. The column widths in px and whether the two are hidden are
+`zettelkasten.layout` in `kv`, `{ tagw, listw, folded }`. The discard prompt reads `mine.confirmDiscard`; the dock is
 `mine.barPosition`.
 
 The camera button is an `<input type="file" accept="image/*">` **without** `capture`: with it, a

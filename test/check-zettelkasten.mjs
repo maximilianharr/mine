@@ -36,7 +36,7 @@ const cursor = async pos => {
   await sleep(80);
 };
 const type = async s => { await send('Input.insertText', { text: s }); await sleep(150); };
-const CODES = { k: 75, f: 70, h: 72, s: 83, Enter: 13, Escape: 27 };
+const CODES = { b: 66, k: 75, f: 70, h: 72, s: 83, Enter: 13, Escape: 27 };
 const key = async (k, mods = 0) => {
   const p = { key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, modifiers: mods,
     windowsVirtualKeyCode: CODES[k], nativeVirtualKeyCode: CODES[k] };
@@ -96,22 +96,37 @@ await open();
 
 eq('the list is newest update first, a hand-written file by its first heading', await titles(),
   ['How a slip-box grows', 'Reading list', 'Loose idea', 'One idea per slip', 'Hand title']);
-const c0 = await ev(`(() => { const c = document.querySelectorAll('.zcard')[0];
-  return { tags: c.querySelector('.ztags').textContent, date: c.querySelector('.zdate').textContent,
-    link: c.querySelector('.zbody .md-z')?.textContent, broken: c.querySelector('.zbody .md-z.broken')?.textContent,
-    a: c.querySelector('.zbody a.md-a')?.textContent }; })()`);
-eq('a card carries its tags', c0.tags, '#method #reading');
-ok('and its date', /\d/.test(c0.date), c0.date);
-eq('and its body rendered, a [[link]] as the title, a missing one struck through',
-  [c0.link, c0.broken, c0.a], ['One idea per slip', '209901010000-gone', 'Zettlr']);
-const img = await ev(`(() => { const i = ${card('Reading list')}.querySelector('img.md-img');
-  return i ? i.src.slice(0, 5) + ':' + i.complete : null; })()`);
-eq('the fixture\'s image is drawn from the mirror', img, 'blob::true');
+eq('a card carries only its title', await ev(`[...document.querySelector('.zcard').children].map(n => n.className)`),
+  ['ztitle']);
 const cols = await ev(`['#tagside', '#list', '#ed'].map(s => Math.round(document.querySelector(s).getBoundingClientRect().left))`);
 ok('at 1200px the tag list, the list and the editor sit side by side', cols[0] < cols[1] && cols[1] < cols[2], cols.join());
 eq('CodeMirror is not loaded while only the list is shown',
   await ev(`performance.getEntriesByType('resource').some(e => e.name.includes('codemirror'))`), false);
 await shoot('zettelkasten-list-1200');
+
+// The list's edge is dragged wider; the `<` and Ctrl+B fold both columns away and back.
+const listW = () => ev(`Math.round(document.querySelector('#list').getBoundingClientRect().width)`);
+const w0 = await listW();
+const [gx, gy] = await centre(`document.querySelector('#grip-list')`);
+await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: gx, y: gy, button: 'left', clickCount: 1 });
+await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: gx + 100, y: gy, button: 'left', buttons: 1 });
+await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: gx + 100, y: gy, button: 'left', clickCount: 1 });
+await sleep(150);
+eq('dragging the list\'s edge widens it', await listW() - w0, 100);
+const folded = () => ev(`['#tagside', '#list'].map(s => getComputedStyle(document.querySelector(s)).display)
+  .concat(Math.round(document.querySelector('#ed').getBoundingClientRect().left))`);
+await click('#fold');
+eq('the < hides the tag list and the list, the editor taking the width', await folded(), ['none', 'none', 0]);
+await open();
+eq('and stays folded after a reload', (await folded()).slice(0, 2), ['none', 'none']);
+await key('b', CTRL);
+const unfolded = await folded();
+ok('Ctrl+B brings them back', unfolded[0] !== 'none' && unfolded[1] !== 'none' && unfolded[2] > 0, unfolded.join());
+eq('at the width they were dragged to', await listW() - w0, 100);
+await key('b', CTRL);
+eq('and Ctrl+B folds them again', (await folded()).slice(0, 2), ['none', 'none']);
+await ev(`(async () => { const { setKV } = await import('/shared/store.js'); await setKV('zettelkasten.layout', null); })()`);
+await open();
 
 for (const scheme of ['light', 'dark']) {
   for (const width of [320, 360]) {
@@ -146,6 +161,9 @@ await mouse(card('Loose idea'));
 eq('a second single click replaces the preview', await tabs(), ['~*Loose idea']);
 await mouse(card('Reading list'), 2);
 eq('a double click keeps it', await tabs(), ['*Reading list']);
+const img = await ev(`(() => { const i = document.querySelector('#panes img.md-img');
+  return i ? i.src.slice(0, 5) + ':' + i.complete : null; })()`);
+eq('the fixture\'s image is drawn from the mirror', img, 'blob::true');
 await mouse(card('Loose idea'));
 eq('a later single click leaves a kept tab alone', await tabs(), ['Reading list', '~*Loose idea']);
 await cursor(-1);
