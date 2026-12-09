@@ -743,9 +743,12 @@ frontmatter and no heading on line 1.
 **The layout.** That the header holds `+`, search, camera, filter, ☰ and ⌂ in one row and fits
 320 px; that at 1200 px the tag list, the zettel list and the editor sit side by side, and at
 360 px only the list; that the list is in `updated` order and a card carries only its title; that
-dragging the list's edge widens it, that the `<` hides the tag list and the list and the editor
-takes the width, that this outlives a reload, and that Ctrl+B brings both back at their dragged
-width and hides them again; and nothing scrolls sideways at 320 or 360 px, light and dark.
+dragging the list's edge widens it and that the tag list's edge is drawn without hovering; that
+the list's `<` hides the list alone and its `>` sits under the tag list's `<`, that the tag list's
+`<` then leaves one `>`, the editor taking the width, that this outlives a reload and the one `>`
+brings both back, that the tag list's `<` alone moves the list to the left edge, that Ctrl+B
+hides both while either shows and brings both back at their dragged width, and that a layout kept
+from before the per-column folds comes back with both hidden; and nothing scrolls sideways at 320 or 360 px, light and dark.
 
 **Tabs.** That a single click opens an italic preview tab and a second single click on another
 card **replaces** it; that a double click opens an upright tab that a later single click leaves
@@ -783,6 +786,9 @@ That a `[[link]]` keeps its brackets around the title, in teal on the light them
 in a fenced code block nothing is rendered, Enter neither continues a bullet nor drops the indent,
 Tab indents by four spaces and `[[` suggests nothing; that its fences fold away from the cursor,
 the opening one naming the language, and are raw with the cursor in the block.
+
+**The tag list.** That a click shows that tag alone, that Ctrl+click adds one, that a click with
+several on leaves that one alone, and that a second click on the tag alone shows everything.
 
 **Images and the camera.** That pasting an image opens the image popup with 800 px and 70
 preselected; that the width and height boxes keep the ratio; that a 400 px image is not enlarged;

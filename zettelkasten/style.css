@@ -17,25 +17,34 @@
 }
 #zk .view > * { min-height: 0; overflow-y: auto; }
 
-/* The two column edges are dragged to resize; the `<` at the top of the list's edge folds the
-   tag list and the list away, and points the other way to bring them back. */
+/* The two column edges are dragged to resize; the tag list's edge is drawn faintly, the list's is
+   the editor's border. Each column has its own `<` at the top of its edge, which folds it away and
+   becomes a `>` that brings it back; with both folded, one `>` at the left brings both. A folded
+   column is 0 wide, and every column keeps its own grid cell so the others stay put. */
+.ztagside { grid-column: 1; } .zlist { grid-column: 2; } .zed { grid-column: 3; }
 .zgrip { position: absolute; top: 0; bottom: 0; z-index: 2; width: .5rem; margin-left: -.25rem; cursor: col-resize; }
-#grip-tags { left: var(--tagw); }
+#grip-tags { left: var(--tagw); background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
 #grip-list { left: calc(var(--tagw) + var(--listw)); }
 .zgrip:hover, .zgrip.drag { background: linear-gradient(var(--link), var(--link)) center / 2px 100% no-repeat; }
 .zfold {
-  position: absolute; top: .45rem; left: calc(var(--tagw) + var(--listw)); z-index: 3;
+  position: absolute; top: .45rem; z-index: 3;
   display: flex; align-items: center; justify-content: center;
   width: 1.3rem; height: 1.3rem; margin-left: -.65rem; padding: 0;
   color: var(--muted); background: var(--bg); border: 1px solid var(--line); border-radius: 50%;
 }
 .zfold:hover { color: var(--fg); border-color: var(--muted); }
 .zfold svg { width: .8rem; height: .8rem; }
-#zk .view.folded { grid-template-columns: minmax(0, 1fr); }
-.view.folded .ztagside, .view.folded .zlist, .view.folded .zgrip { display: none; }
-.view.folded .zfold { left: 0; margin-left: .2rem; }
-.view.folded .zfold svg { transform: scaleX(-1); }
-.view.folded .zed { padding-left: 1.7rem; border-left: 0; }
+#fold-tags { left: var(--tagw); }
+#fold { left: calc(var(--tagw) + var(--listw)); }
+.view.no-tags .ztagside, .view.no-tags #grip-tags, .view.no-list .zlist, .view.no-list #grip-list { display: none; }
+.view.no-tags #fold-tags { margin-left: .2rem; }
+.view.no-tags #fold-tags svg, .view.no-list #fold svg { transform: scaleX(-1); }
+.view.no-tags .zlist { padding-left: 1.8rem; }
+/* The list's `>` shares the tag list's edge with its `<`, so it sits under it. */
+.view.no-list:not(.no-tags) #fold { top: 2.1rem; }
+.view.no-tags.no-list #fold-tags { display: none; }
+.view.no-tags.no-list #fold { margin-left: .2rem; }
+.view.no-tags.no-list .zed { padding-left: 1.7rem; border-left: 0; }
 .dragging { cursor: col-resize; user-select: none; }
 .sync { flex: none; }
 

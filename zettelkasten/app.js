@@ -403,10 +403,11 @@ $('#ask-discard').addEventListener('click', async () => {
 });
 
 addEventListener('keydown', e => {
-  // Ctrl+B folds the tag list and the list away, or brings them back.
+  // Ctrl+B folds the tag list and the list away, or brings both back once both are folded.
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'b' && !phone()) {
     e.preventDefault();
-    fold(!$('#view').classList.contains('folded'));
+    const both = !(LAYOUT.noTags && LAYOUT.noList);
+    fold(both, both);
     return;
   }
   // Ctrl+Shift+F searches every zettel, from anywhere in the app.
@@ -495,6 +496,16 @@ async function tick(t, on) {
   renderList();
 }
 
+// A click in the tag list shows that tag alone, as opening a folder, and a second click on it shows
+// everything again; Ctrl+click adds or takes away one tag, as selecting several files.
+async function pick(t, e) {
+  if (e.ctrlKey || e.metaKey) return tick(t, !S.ticked.has(t));
+  const alone = S.ticked.size === 1 && S.ticked.has(t);
+  S.ticked = new Set(alone ? [] : [t]);
+  await setKV('zettelkasten.tags', [...S.ticked]);
+  renderList();
+}
+
 // A row per tag; hovering one shows a `+` for a new zettel with that tag and a pen to rename it.
 function tagSide() {
   return tagList().map(([t, text]) => {
@@ -503,7 +514,7 @@ function tagSide() {
     b.type = 'button';
     b.dataset.tag = t;
     b.setAttribute('aria-pressed', String(S.ticked.has(t)));
-    b.addEventListener('click', () => tick(t, !S.ticked.has(t)));
+    b.addEventListener('click', e => pick(t, e));
     r.append(b);
     if (t) {
       const add = iconBtn('plus', `New zettel tagged #${t}`, 'ztag-add');
@@ -636,29 +647,39 @@ const search = () => openSearch({
 });
 $('#search-btn').addEventListener('click', search);
 
-// ---- the column widths and the fold --------------------------------------------------------------
-// Kept on the device, like the tabs. The editor keeps at least 20rem.
+// ---- the column widths and the folds -------------------------------------------------------------
+// Kept on the device, like the tabs. The editor keeps at least 20rem. A folded column keeps its
+// width for when it comes back.
 
-const LAYOUT = { tagw: 176, listw: 288, folded: false };
+const LAYOUT = { tagw: 176, listw: 288, noTags: false, noList: false };
+const HIDE = { tagw: 'noTags', listw: 'noList' };
+const width = k => LAYOUT[HIDE[k]] ? 0 : LAYOUT[k];
+
+function label(b, text) { b.title = text; b.setAttribute('aria-label', text); }
 
 function layout() {
   const v = $('#view');
-  v.style.setProperty('--tagw', `${LAYOUT.tagw}px`);
-  v.style.setProperty('--listw', `${LAYOUT.listw}px`);
-  v.classList.toggle('folded', LAYOUT.folded);
-  const label = LAYOUT.folded ? 'Show the tags and the list (Ctrl+B)' : 'Hide the tags and the list (Ctrl+B)';
-  $('#fold').title = label;
-  $('#fold').setAttribute('aria-label', label);
+  v.style.setProperty('--tagw', `${width('tagw')}px`);
+  v.style.setProperty('--listw', `${width('listw')}px`);
+  v.classList.toggle('no-tags', LAYOUT.noTags);
+  v.classList.toggle('no-list', LAYOUT.noList);
+  label($('#fold-tags'), LAYOUT.noTags ? 'Show the tag list' : 'Hide the tag list');
+  label($('#fold'), LAYOUT.noTags && LAYOUT.noList ? 'Show the tags and the list (Ctrl+B)'
+    : LAYOUT.noList ? 'Show the list' : 'Hide the list');
 }
 
-function fold(on) {
-  LAYOUT.folded = on;
+function fold(noTags, noList) {
+  Object.assign(LAYOUT, { noTags, noList });
   layout();
   setKV('zettelkasten.layout', LAYOUT);
 }
 
+$('#fold-tags').append(icon('chev'));
 $('#fold').append(icon('chev'));
-$('#fold').addEventListener('click', () => fold(!LAYOUT.folded));
+$('#fold-tags').addEventListener('click', () => fold(!LAYOUT.noTags, LAYOUT.noList));
+// With both folded it is the one `>`, and brings both.
+$('#fold').addEventListener('click', () =>
+  LAYOUT.noTags && LAYOUT.noList ? fold(false, false) : fold(LAYOUT.noTags, !LAYOUT.noList));
 
 for (const [grip, k, min, max] of [['#grip-tags', 'tagw', 80, 360], ['#grip-list', 'listw', 140, 640]])
   $(grip).addEventListener('pointerdown', e => {
@@ -668,7 +689,7 @@ for (const [grip, k, min, max] of [['#grip-tags', 'tagw', 80, 360], ['#grip-list
     g.classList.add('drag');
     document.body.classList.add('dragging');
     const move = m => {
-      const room = $('#view').clientWidth - LAYOUT.tagw - LAYOUT.listw + LAYOUT[k] - 320;
+      const room = $('#view').clientWidth - width('tagw') - width('listw') + LAYOUT[k] - 320;
       LAYOUT[k] = Math.round(Math.max(min, Math.min(max, room, w0 + m.clientX - x0)));
       layout();
     };
@@ -696,7 +717,9 @@ if (!await getConfig()) {
 } else {
   $('#zk').hidden = false;
   S.ticked = new Set(await getKV('zettelkasten.tags') || []);
-  Object.assign(LAYOUT, await getKV('zettelkasten.layout'));
+  // Before each column folded on its own, one flag folded both.
+  const { folded, ...kept } = await getKV('zettelkasten.layout') ?? {};
+  Object.assign(LAYOUT, kept, folded ? { noTags: true, noList: true } : {});
   layout();
   dockable($('.topbar'), S.prefs.barPosition, pos => { S.prefs.barPosition = pos; });
   await reload();

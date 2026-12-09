@@ -56,11 +56,14 @@ every word, each at the start of a word, case and accents ignored. Enter or a cl
 The header at the top, then three columns on a desktop: the **tag list**, the **zettel list**,
 and the **editor** taking the rest.
 
-**The tag list and the zettel list are resized by dragging** the line at their right edge; the
-editor keeps at least 320 px. **A `<` at the top of the line between the list and the editor
-hides both** and the editor takes the whole width; it then sits at the left edge pointing the
-other way and brings them back. **Ctrl+B** does the same on a desktop, from anywhere in the app.
-The widths and whether they are hidden are remembered per device.
+**The tag list and the zettel list are resized by dragging** the line at their right edge, which
+is always drawn, faintly, so it can be found; the editor keeps at least 320 px. **Each has its own
+`<`** at the top of that line, which hides that column alone: the columns to its right move over,
+and the `<` becomes a `>` that brings it back. With the list hidden and the tag list shown, the
+list's `>` sits under the tag list's `<` on the same line. **With both hidden there is one `>`**,
+at the left edge, and it brings both back. **Ctrl+B**, on a desktop and from anywhere in the app,
+hides both while either shows and brings both back once both are hidden. The widths and which
+columns are hidden are remembered per device.
 
 ```
 [+] [search] [camera]                  [filter] [☰] [⌂]
@@ -84,7 +87,11 @@ every Mine header does, and the dock is the one Mine-wide setting.
 The sync line sits below the columns, or above them with the header docked at the bottom.
 
 **The tag list** is notes': every tag any zettel carries, alphabetically, then `untagged`; it is
-the filter shown a second time, and clicking a tag ticks it in both. **Hovering a tag row shows a
+the filter shown a second time. **It is browsed like folders**: a click shows that tag alone,
+unticking every other, and a second click on the tag that is alone shows everything again.
+**Ctrl+click** (Cmd+click) adds or takes away one tag and leaves the rest, as selecting several
+files does. The header's filter keeps its checkboxes, several at a time; on a phone it is the only
+way to filter. **Hovering a tag row shows a
 `+` and a pen at its right end.** The `+` opens a new zettel already carrying that tag; the pen
 renames the tag (see [Renaming a tag](#renaming-a-tag)). `untagged` has neither — the header's
 `+` already makes an untagged zettel, and there is nothing to rename.
