@@ -1,6 +1,13 @@
 /* Zettelkasten. Loaded after ../style.css, which carries the header, the sync line, the popups and
    everything else shared; the three columns, the tabs, the cards and the editor are here. */
 
+/* `[[id]]` links have a colour of their own, apart from the bronze of an ordinary link: cyan on the
+   dark themes, a deep teal of the same family on the light ones. */
+:root { --zlink: #0e7490; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --zlink: #5fd7e6; } }
+:root[data-theme="dark"], :root[data-theme="coffee"] { --zlink: #5fd7e6; }
+:root[data-theme="light"], :root[data-theme="neutral"] { --zlink: #0e7490; }
+
 /* The page is the height of the screen and each column scrolls on its own. */
 #zk { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 #zk .view {
@@ -65,7 +72,9 @@
 /* ---- what the renderer draws for this app only ---- */
 .md-img { display: block; max-width: 100%; height: auto; margin: .3rem 0; border-radius: .4rem; }
 .md-alt { color: var(--muted); font-style: italic; }
-.md-z { color: var(--link); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .2em; }
+.md-z { color: var(--zlink); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .2em; }
+.md-z::before { content: '[['; }
+.md-z::after { content: ']]'; }
 .md-z.broken { color: var(--muted); text-decoration: line-through; }
 
 /* ---- the editor column ---- */
@@ -117,6 +126,14 @@
 .zedit .cm-h1 { font-size: 1.6rem; padding-bottom: .3rem; }
 .zedit .cm-h2 { font-size: 1.3rem; padding-top: .5rem; }
 .zedit .cm-h3 { font-size: 1.1rem; padding-top: .4rem; }
+.zedit .cm-line.cm-code {
+  padding: 0 .8rem; font: .9rem/1.5 var(--mono); background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.zedit .cm-line.cm-code-top { padding-top: .2rem; border-radius: .4rem .4rem 0 0; }
+.zedit .cm-line.cm-code-bot { padding-bottom: .2rem; border-radius: 0 0 .4rem .4rem; }
+.zedit .cm-line.cm-code-top.cm-code-bot { border-radius: .4rem; }
+/* A folded fence is a thin line, the opening one with its language at the right. */
+.zedit .cm-line.cm-fence { font-size: .7rem; line-height: 1.1; text-align: right; color: var(--muted); }
 .zedit .cm-md .md-img { margin: .3rem 0; }
 .zedit .cm-panels { color: var(--fg); background: var(--raise) !important; border-color: var(--line) !important; }
 .zedit .cm-search { font: .85rem var(--sans); }

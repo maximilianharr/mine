@@ -23,6 +23,25 @@ export function relPath(target, from) {
 }
 
 const HEAD = /^(#{1,3})[ \t]+/;
+
+// Fenced code: from a ``` line to the next bare ``` line, or to the end, as on github.com. Worked
+// out once per document, which is immutable, so every caller of one state shares it.
+const fences = new WeakMap();
+function codeBlocks(doc) {
+  let out = fences.get(doc);
+  if (out) return out;
+  out = [];
+  let open = null;
+  for (let n = 1; n <= doc.lines; n++) {
+    const t = doc.line(n).text;
+    if (!open) { if (/^\s*```/.test(t)) open = { from: n, lang: t.trim().slice(3).trim() }; }
+    else if (/^\s*```\s*$/.test(t)) { out.push({ ...open, to: n, closed: true }); open = null; }
+  }
+  if (open) out.push({ ...open, to: doc.lines, closed: false });
+  fences.set(doc, out);
+  return out;
+}
+const blockAt = (doc, n) => codeBlocks(doc).find(b => n >= b.from && n <= b.to);
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 
 // One rendered stretch of a line. `stamp` changes whenever the titles or the images it may show
@@ -36,6 +55,18 @@ class Rendered extends WidgetType {
     return s;
   }
   ignoreEvent() { return false; }
+}
+
+// The language of a fenced block, at the right of its folded opening line.
+class Lang extends WidgetType {
+  constructor(lang) { super(); this.lang = lang; }
+  eq(o) { return o.lang === this.lang; }
+  toDOM() {
+    const s = document.createElement('span');
+    s.className = 'cm-lang';
+    s.textContent = this.lang;
+    return s;
+  }
 }
 
 // Refresh the preview: the titles or the images changed under an unchanged text.
@@ -52,6 +83,21 @@ function decorate(view, ctx) {
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to;) {
       const line = state.doc.lineAt(pos);
+      pos = line.to + 1;
+      // In a code block nothing is rendered; its fences fold to a thin line unless the cursor is
+      // somewhere in the block.
+      const b = blockAt(state.doc, line.number);
+      if (b) {
+        const top = line.number === b.from, bot = line.number === b.to;
+        let editing = false;
+        for (const n of raw) if (n >= b.from && n <= b.to) editing = true;
+        const fence = !editing && (top || (bot && b.closed));
+        out.push(Decoration.line({ class: `cm-code${top ? ' cm-code-top' : ''}${bot ? ' cm-code-bot' : ''}${fence ? ' cm-fence' : ''}` })
+          .range(line.from));
+        if (fence) out.push(Decoration.replace(top && b.lang ? { widget: new Lang(b.lang) } : {})
+          .range(line.from, line.to));
+        continue;
+      }
       const h = line.text.match(HEAD);
       if (h) out.push(Decoration.line({ class: `cm-h cm-h${h[1].length}` }).range(line.from));
       if (!raw.has(line.number)) {
@@ -63,7 +109,6 @@ function decorate(view, ctx) {
           out.push(Decoration.replace({ widget: new Rendered(m[0], ctx) })
             .range(line.from + m.index, line.from + m.index + m[0].length));
       }
-      pos = line.to + 1;
     }
   }
   return Decoration.set(out, true);
@@ -98,6 +143,43 @@ function makeLink(view) {
   return true;
 }
 
+// Enter on a `- ` line starts the next bullet at the same indent; on a bullet with nothing in it,
+// it takes the `- ` away and so ends the list.
+function continueList(view) {
+  const { state } = view;
+  const sel = state.selection.main;
+  if (!sel.empty || state.selection.ranges.length > 1) return false;
+  const line = state.doc.lineAt(sel.head);
+  if (blockAt(state.doc, line.number)) return false;
+  const m = line.text.match(/^([ \t]*)- /);
+  if (!m || sel.head < line.from + m[0].length) return false;
+  if (!line.text.slice(m[0].length).trim())
+    view.dispatch({ changes: { from: line.from, to: line.to, insert: '' }, selection: { anchor: line.from },
+      userEvent: 'input' });
+  else {
+    const ins = `\n${m[1]}- `;
+    view.dispatch({ changes: { from: sel.head, insert: ins }, selection: { anchor: sel.head + ins.length },
+      scrollIntoView: true, userEvent: 'input' });
+  }
+  return true;
+}
+
+// Tab in a code block indents by four spaces: at the cursor, or every line of a selection.
+function codeTab(view) {
+  const { state } = view;
+  const sel = state.selection.main;
+  const first = state.doc.lineAt(sel.from), last = state.doc.lineAt(sel.to);
+  if (!blockAt(state.doc, first.number)) return false;
+  if (sel.empty) {
+    view.dispatch({ changes: { from: sel.head, insert: '    ' }, selection: { anchor: sel.head + 4 }, userEvent: 'input' });
+    return true;
+  }
+  const changes = [];
+  for (let n = first.number; n <= last.number; n++) changes.push({ from: state.doc.line(n).from, insert: '    ' });
+  view.dispatch(state.update({ changes, userEvent: 'input' }));
+  return true;
+}
+
 // Ctrl+H: the find panel, with the cursor in its replace field.
 function findReplace(view) {
   openSearchPanel(view);
@@ -110,7 +192,7 @@ const wordRe = w => new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\
 // `[[`: the most recently updated zettels, narrowed by title only as you type.
 const linkSource = o => ctx => {
   const m = ctx.matchBefore(/\[\[[^\]\n]*/);
-  if (!m) return null;
+  if (!m || blockAt(ctx.state.doc, ctx.state.doc.lineAt(ctx.pos).number)) return null;
   const words = fold(m.text.slice(2)).split(/\s+/).filter(Boolean).map(wordRe);
   const hits = [...o.byId().values()]
     .filter(z => z.id !== o.id() && words.every(w => w.test(fold(z.title))))
@@ -155,7 +237,8 @@ export function createEditor(parent, o) {
         ])),
         history(), drawSelection(), search({ top: true }),
         autocompletion({ override: [linkSource(o)], icons: false }),
-        keymap.of([...completionKeymap, ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
+        keymap.of([...completionKeymap, { key: 'Enter', run: continueList }, { key: 'Tab', run: codeTab },
+          ...searchKeymap, ...historyKeymap, ...defaultKeymap]),
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ 'aria-label': 'Body', spellcheck: 'true', autocapitalize: 'sentences' }),
         preview(ctx),

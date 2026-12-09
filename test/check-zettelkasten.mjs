@@ -36,7 +36,7 @@ const cursor = async pos => {
   await sleep(80);
 };
 const type = async s => { await send('Input.insertText', { text: s }); await sleep(150); };
-const CODES = { b: 66, k: 75, f: 70, h: 72, s: 83, Enter: 13, Escape: 27 };
+const CODES = { b: 66, k: 75, f: 70, h: 72, s: 83, Enter: 13, Escape: 27, Tab: 9 };
 const key = async (k, mods = 0) => {
   const p = { key: k, code: k.length === 1 ? `Key${k.toUpperCase()}` : k, modifiers: mods,
     windowsVirtualKeyCode: CODES[k], nativeVirtualKeyCode: CODES[k] };
@@ -342,6 +342,54 @@ await ev(`document.activeElement.blur(); document.body.focus(); window.__prevent
   addEventListener('keydown', e => { if (e.key === 'f') window.__prevented = e.defaultPrevented; }, { once: true })`);
 await key('f', CTRL);
 eq('outside the editor Ctrl+F is the browser\'s', await ev(`window.__prevented`), false);
+
+// A [[link]] keeps its brackets around the title, in its own colour.
+await cursor(0);
+eq('a [[link]] shows its brackets, in teal on the light theme', await ev(`(() => {
+  const z = document.querySelector('#panes .md-z:not(.broken)');
+  return [getComputedStyle(z, '::before').content, getComputedStyle(z, '::after').content, getComputedStyle(z).color]; })()`),
+  ['"[["', '"]]"', 'rgb(14, 116, 144)']);
+
+// Bullets continue on Enter, at their indent, and an empty one ends the list.
+await cursor(-1);
+await type('\n- one');
+await key('Enter');
+ok('Enter on a bullet starts the next', (await text()).endsWith('- one\n- '), JSON.stringify((await text()).slice(-12)));
+await type('two');
+await key('Enter');
+await key('Enter');
+ok('Enter on an empty bullet takes the - away', (await text()).endsWith('- two\n'), JSON.stringify((await text()).slice(-12)));
+await type('  - sub');
+await key('Enter');
+ok('an indented bullet continues at its indent', (await text()).endsWith('  - sub\n  - '), JSON.stringify((await text()).slice(-14)));
+await key('Enter');
+
+// A fenced code block: mono, nothing rendered in it, its fences folded while the cursor is away.
+await type('```python\nimport pandas as pd\n# a comment, not a heading [x](y)\n- not a bullet');
+await key('Enter');
+ok('in a code block Enter does not continue a bullet', (await text()).endsWith('- not a bullet\n'), JSON.stringify((await text()).slice(-20)));
+await type('def f():');
+await key('Enter');
+await key('Tab');
+await type('return 1');
+await key('Enter');
+ok('Tab indents by four spaces, and Enter keeps the indent', (await text()).endsWith('def f():\n    return 1\n    '),
+  JSON.stringify((await text()).slice(-30)));
+await type('[[');
+await sleep(300);
+eq('and [[ suggests nothing', await sugg(), []);
+await ev(`(() => { const v = ${V}; const n = v.state.doc.length; v.dispatch({ changes: { from: n - 6, to: n, insert: '\\x60\\x60\\x60\\nafter' } }); })()`);
+await sleep(150);
+await cursor(-1);
+const code = () => ev(`[...document.querySelectorAll('#panes .cm-line')].filter(l => l.classList.contains('cm-code'))
+  .map(l => (l.classList.contains('cm-fence') ? 'F:' : '') + l.textContent)`);
+eq('away from it, the fences fold, the opening one naming its language', await code(),
+  ['F:python', 'import pandas as pd', '# a comment, not a heading [x](y)', '- not a bullet', 'def f():', '    return 1', 'F:']);
+eq('in mono', await ev(`getComputedStyle(document.querySelector('#panes .cm-code')).fontFamily.includes('monospace')`), true);
+const inCode = await ev(`${V}.state.doc.toString().indexOf('import pandas')`);
+await cursor(inCode);
+eq('with the cursor in it, the fences are raw', (await code()).filter(l => l.includes('`')), ['```python', '```']);
+await cursor(-1);
 await shoot('zettelkasten-editor-1200');
 
 // ---- 5. images and the camera -------------------------------------------------------------------

@@ -36,8 +36,11 @@ A link to another zettel is **`[[id]]`**, where the id is the target's file name
 link never breaks when a title does, and it names a file rather than a path, so a file moved
 between month folders by hand is still found.
 
-**Shown, a link reads as the target's title**, in the link colour; the raw `[[id]]` appears only
-while the cursor is inside it, as Zettlr does ([the editor](#the-editor)).
+**Shown, a link reads as `[[` the target's title `]]`** — the brackets kept, so a link between
+zettels is never mistaken for a link out — in a colour of its own: **cyan** on the dark themes and
+a **deep teal** of the same family on the light ones, apart from the bronze of an ordinary link.
+The raw `[[id]]` appears only while the cursor is on its line, as Zettlr does
+([the editor](#the-editor)).
 **Ctrl+click** on it — or a tap, on a phone — opens the target as a preview tab. **A link whose
 file does not exist** is drawn muted and struck through, and does nothing when pressed: ids are
 not something you type by hand, so a missing one almost always means a deleted zettel, and a
@@ -161,6 +164,20 @@ words, a `[[id]]` as its title, an image as the image, a heading in its size and
 bold — **except on the line the cursor is on**, where the raw markdown is shown and edited. What
 you are typing is always the real text; what you are not is always readable. It is drawn by the
 same renderer as the cards, so a zettel looks the same open and in the list.
+
+**Lists continue.** Enter on a line starting `- ` (after any indent) starts the next line with
+the same indent and `- `; Enter in the middle of one splits it into two bullets. Enter on a bullet
+with nothing after its `- ` takes the `- ` away and so ends the list. Only `- ` continues, and a
+bullet is shown as typed, its dash a dash.
+
+**Fenced code blocks**, ```` ```python ```` to ```` ``` ````, are drawn in the monospace on a tint,
+as one block. There is **no syntax highlighting**: the vendored CodeMirror carries no language
+packages, and a grammar per language is a lot of bundle for notes. Away from the cursor the two
+fence lines fold to a thin line, the opening one naming the language at its right; with the cursor
+anywhere in the block they are raw. **Nothing inside is rendered** — a `#` in Python is a comment,
+not a heading — `[[` suggests nothing, and Enter does not continue a bullet but keeps the line's
+indent; **Tab** indents by four spaces, at the cursor or every selected line. A fence never closed
+runs to the end of the zettel, as on github.com.
 
 It is loaded **only when the first zettel is opened**, so the list is on screen at once.
 

@@ -778,6 +778,11 @@ the text, and that neither key is taken when the editor is not focused. That Cod
 loaded** until a zettel is opened — no request for `codemirror.mjs` while only the list is shown.
 And that **the editor is styled under the real CSP** — its content has CodeMirror's computed
 styles, and no CSP violation is reported — since a blocked stylesheet fails silently.
+That a `[[link]]` keeps its brackets around the title, in teal on the light theme. That Enter on a
+`- ` bullet starts the next at the same indent and Enter on an empty one takes the `- ` away. That
+in a fenced code block nothing is rendered, Enter neither continues a bullet nor drops the indent,
+Tab indents by four spaces and `[[` suggests nothing; that its fences fold away from the cursor,
+the opening one naming the language, and are raw with the cursor in the block.
 
 **Images and the camera.** That pasting an image opens the image popup with 800 px and 70
 preselected; that the width and height boxes keep the ratio; that a 400 px image is not enlarged;
