@@ -18,17 +18,17 @@ const fresh = async () => {
   await open();
 };
 const titles = () => ev(`[...document.querySelectorAll('.zcard .ztitle')].map(n => n.textContent)`);
-const tabs = () => ev(`[...document.querySelectorAll('#tabs .ztab')].map(t =>
+const tabs = () => ev(`[...document.querySelectorAll('#ed .ztab')].map(t =>
   (t.classList.contains('preview') ? '~' : '') + (t.classList.contains('on') ? '*' : '') + t.querySelector('.ztab-name').textContent)`);
-const bar = () => ev(`[...document.querySelectorAll('#panes .zbar button')].map(b => b.getAttribute('aria-label') || 'tags')`);
-const disk = () => ev(`(() => { const d = document.querySelector('#panes .zbar [aria-label="Save"]');
+const bar = () => ev(`[...document.querySelectorAll('#ed .zbar button')].map(b => b.getAttribute('aria-label') || 'tags')`);
+const disk = () => ev(`(() => { const d = document.querySelector('#ed .zbar [aria-label="Save"]');
   return d ? (d.disabled ? 'disabled' : 'on') : 'none'; })()`);
 const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
 const shown = sel => ev(`(() => { const n = document.querySelector(${JSON.stringify(sel)});
   return !!n && !n.hidden && getComputedStyle(n).display !== 'none'; })()`);
 
 // The editor, through CodeMirror's own view on its content element.
-const V = `document.querySelector('#panes .cm-content').cmTile.root.view`;
+const V = `document.querySelector('#ed .cm-content').cmTile.root.view`;
 const text = () => ev(`${V}.state.doc.toString()`);
 const cursor = async pos => {
   await ev(`(() => { const v = ${V}; v.focus();
@@ -179,14 +179,14 @@ await mouse(card('One idea per slip'));
 eq('a single click opens an italic preview tab', await tabs(), ['~*One idea per slip']);
 ok('CodeMirror is loaded once a zettel is open',
   await ev(`performance.getEntriesByType('resource').some(e => e.name.includes('codemirror'))`));
-const styled = await ev(`(() => { const e = document.querySelector('#panes .cm-editor');
+const styled = await ev(`(() => { const e = document.querySelector('#ed .cm-editor');
   return { display: getComputedStyle(e).display, sheets: document.adoptedStyleSheets.length, errs: __errs }; })()`);
 eq('the editor is styled under the real CSP, with no violation', styled, { display: 'flex', sheets: 1, errs: [] });
 await mouse(card('Loose idea'));
 eq('a second single click replaces the preview', await tabs(), ['~*Loose idea']);
 await mouse(card('Reading list'), 2);
 eq('a double click keeps it', await tabs(), ['*Reading list']);
-const img = await ev(`(() => { const i = document.querySelector('#panes img.md-img');
+const img = await ev(`(() => { const i = document.querySelector('#ed img.md-img');
   return i ? i.src.slice(0, 5) + ':' + i.complete : null; })()`);
 eq('the fixture\'s image is drawn from the mirror', img, 'blob::true');
 await mouse(card('Loose idea'));
@@ -198,7 +198,7 @@ await mouse(card('Reading list'));
 eq('a card already open focuses its tab', await tabs(), ['*Reading list', 'Loose idea']);
 await shoot('zettelkasten-tabs-1200');
 
-await click('#tabs .ztab:nth-child(2) .ztab-x');
+await click('#ed .ztab:nth-child(2) .ztab-x');
 await sleep(150);
 ok('closing an edited tab asks first', await shown('#ask'));
 await click('#ask-keep');
@@ -206,12 +206,82 @@ await sleep(100);
 eq('keep editing keeps it', (await tabs()).length, 2);
 await ev(`(async () => { const { setPref } = await import('/shared/prefs.js'); await setPref('confirmDiscard', false); })()`);
 await open();
-await click('#tabs .ztab:nth-child(2) .ztab-x');
+await click('#ed .ztab:nth-child(2) .ztab-x');
 await sleep(200);
 ok('and does not once confirm discard is off', !(await shown('#ask')) && (await tabs()).length === 1);
 await ev(`(async () => { const { setPref } = await import('/shared/prefs.js'); await setPref('confirmDiscard', true); })()`);
-await click('#tabs .ztab .ztab-x');
+await click('#ed .ztab .ztab-x');
 await sleep(200);
+
+// ---- 2b. panes ---------------------------------------------------------------------------------
+
+await fresh();
+const panes = () => ev(`[...document.querySelectorAll('#ed .zgroup')].map(g => g.dataset.g + (g.classList.contains('active') ? '*' : '')
+  + ':' + [...g.querySelectorAll('.ztab')].map(t => (t.classList.contains('on') ? '*' : '') + t.querySelector('.ztab-name').textContent).join('|'))`);
+const pane = g => `document.querySelector('#ed .zgroup[data-g="${g}"] .zpanes')`;
+const tabEl = t => `[...document.querySelectorAll('#ed .ztab')].find(x => x.querySelector('.ztab-name').textContent === ${JSON.stringify(t)})`;
+const pressed = () => ev(`[...document.querySelectorAll('#ed .zsplit')].map(b => b.getAttribute('aria-pressed'))`);
+const at = g => ev(`(() => { const r = document.querySelector('#ed .zgroup[data-g="${g}"]').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })()`);
+const drag = (from, to) => ev(`(() => { const dt = new DataTransfer(), f = ${from}, t = ${to};
+  f.dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true }));
+  t.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  t.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  f.dispatchEvent(new DragEvent('dragend', { dataTransfer: dt, bubbles: true })); })()`);
+eq('one pane, its tab bar holding the two split toggles, off', [await panes(), await pressed()], [['0*:'], ['false', 'false']]);
+await mouse(card('One idea per slip'), 2);
+await click('#ed .zsplit[aria-label="Split right"]');
+await sleep(200);
+eq('Split right makes an empty pane beside it', [await panes(), await pressed()],
+  [['0*:*One idea per slip', '1:'], ['true', 'false']]);
+const [p0, p1] = [await at(0), await at(1)];
+ok('to its right', p1[0] > p0[0] && p1[1] === p0[1], JSON.stringify([p0, p1]));
+await mouse(pane(1));
+await mouse(card('Loose idea'), 2);
+eq('a card opens in the pane last worked in', await panes(), ['0:*One idea per slip', '1*:*Loose idea']);
+await mouse(card('One idea per slip'));
+eq('a zettel open in another pane is focused there, not opened twice', await panes(), ['0*:*One idea per slip', '1:*Loose idea']);
+await click('#ed .zsplit[aria-label="Split down"]');
+await sleep(200);
+eq('Split down too makes four', (await panes()).map(p => p.split(':')[0].replace('*', '')), ['0', '1', '2', '3']);
+const [r0, r2] = [await at(0), await at(2)];
+ok('the third under the first', r2[1] > r0[1] && r2[0] === r0[0], JSON.stringify([r0, r2]));
+await shoot('zettelkasten-panes-1200');
+
+await drag(tabEl('Loose idea'), pane(2));
+await sleep(400);
+eq('a tab dragged onto another pane moves there', await panes(), ['0:*One idea per slip', '1:', '2*:*Loose idea', '3:']);
+ok('its editor with it', await ev(`!!document.querySelector('#ed .zgroup[data-g="2"] .cm-content')`));
+await mouse(card('Reading list'), 2);
+eq('and the pane is the one opening goes to', (await panes())[2], '2*:Loose idea|*Reading list');
+await drag(tabEl('Reading list'), tabEl('Loose idea'));
+await sleep(300);
+eq('dropped on a tab in its own bar, a tab goes before it', (await panes())[2], '2*:*Reading list|Loose idea');
+await mouse(card('Hand title'));
+await drag(tabEl('Hand title'), pane(3));
+await sleep(300);
+eq('a preview dragged to another pane is kept there', await ev(`${tabEl('Hand title')}.classList.contains('preview')`), false);
+const all = await panes();
+await open();
+await sleep(800);
+eq('the split and every pane\'s tabs outlive a reload', await panes(), all);
+
+const V2 = `document.querySelector('#ed .zgroup[data-g="2"] .cm-content').cmTile.root.view`;
+await ev(`(() => { const v = ${V2}; v.dispatch({ changes: { from: v.state.doc.length, insert: ' changed' } }); })()`);
+await sleep(200);
+await click('#ed .zsplit[aria-label="Split down"]');
+await sleep(150);
+ok('switching a split off with changes in its panes asks first', await shown('#ask'));
+await click('#ask-keep');
+await sleep(150);
+eq('keep editing leaves the split', (await panes()).length, 4);
+await click('#ed .zsplit[aria-label="Split down"]');
+await sleep(150);
+await click('#ask-discard');
+await sleep(300);
+eq('discard closes the bottom panes and their tabs', await panes(), ['0*:*One idea per slip', '1:']);
+await click('#ed .zsplit[aria-label="Split right"]');
+await sleep(300);
+eq('and Split right off leaves one pane', await panes(), ['0*:*One idea per slip']);
 
 // ---- 3. saving ---------------------------------------------------------------------------------
 
@@ -222,7 +292,7 @@ const before = await fileOf('202612020900-u1u1');
 await cursor(-1);
 await type('\nA second line.');
 eq('an edit shows the disk', await disk(), 'on');
-await click('#panes .zbar [aria-label="Save"]');
+await click('#ed .zbar [aria-label="Save"]');
 await sleep(400);
 const after = await fileOf('202612020900-u1u1');
 ok('the disk writes the file', after.text.includes('A second line.'));
@@ -246,7 +316,7 @@ eq('+ opens # with the cursor after it', [await text(),
 eq('its disk is disabled until line 1 is a heading', await disk(), 'disabled');
 await type('Fresh thought');
 eq('and enabled once it is', await disk(), 'on');
-await click('#panes .zbar [aria-label="Save"]');
+await click('#ed .zbar [aria-label="Save"]');
 await sleep(400);
 const made = (await files()).find(f => f.text?.includes('# Fresh thought'));
 ok('a new zettel is written under zettelkasten/YYYY/MM/<id>.md',
@@ -257,7 +327,7 @@ await ev(`(() => { const v = ${V}; v.focus(); v.dispatch({ changes: { from: 0, t
 await sleep(150);
 eq('removing the heading from line 1 disables the disk again', await disk(), 'disabled');
 await ev(`window.confirm = () => true`);
-await click('#panes .zbar [aria-label="Delete"]');
+await click('#ed .zbar [aria-label="Delete"]');
 await sleep(400);
 ok('the trashcan deletes the file', !(await files()).some(f => f.path === made.path));
 ok('and closes the tab', !(await tabs()).some(t => t.includes('Fresh')));
@@ -267,7 +337,7 @@ ok('and closes the tab', !(await tabs()).some(t => t.includes('Fresh')));
 await fresh();
 await mouse(card('How a slip-box grows'), 2);
 await cursor(0);
-const prev = await ev(`(() => { const lines = [...document.querySelectorAll('#panes .cm-line')];
+const prev = await ev(`(() => { const lines = [...document.querySelectorAll('#ed .cm-line')];
   const l = lines.find(l => l.textContent.includes('From links'));
   return { z: l.querySelector('.md-z')?.textContent, broken: !!l.querySelector('.md-z.broken'),
     a: lines.find(l => l.querySelector('a.md-a'))?.querySelector('a').textContent,
@@ -278,30 +348,30 @@ eq('the line holding the cursor is the raw markdown', prev.raw, '# How a slip-bo
 const linkLine = await ev(`${V}.state.doc.toString().indexOf('From links')`);
 await cursor(linkLine);
 ok('with the cursor in it, [[id]] is raw',
-  (await ev(`[...document.querySelectorAll('#panes .cm-line')].find(l => l.textContent.includes('From links')).textContent`))
+  (await ev(`[...document.querySelectorAll('#ed .cm-line')].find(l => l.textContent.includes('From links')).textContent`))
     .includes(`[[${AB}]]`));
 await cursor(0);
-await mouse(`[...document.querySelectorAll('#panes .md-z')].find(z => !z.classList.contains('broken'))`, 1, CTRL);
+await mouse(`[...document.querySelectorAll('#ed .md-z')].find(z => !z.classList.contains('broken'))`, 1, CTRL);
 eq('Ctrl+click opens the target, in another month folder, as a preview', await tabs(),
   ['How a slip-box grows', '~*One idea per slip']);
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(300);
 await cursor(0);
-await mouse(`document.querySelector('#panes .md-z.broken')`, 1, CTRL);
+await mouse(`document.querySelector('#ed .md-z.broken')`, 1, CTRL);
 eq('a missing id opens nothing', (await tabs()).length, 2);
 
-eq('the open zettel lists its backlinks, none here', await ev(`document.querySelectorAll('#panes .zback-row').length`), 0);
-await click('#tabs .ztab:nth-child(2) .ztab-name');
+eq('the open zettel lists its backlinks, none here', await ev(`document.querySelectorAll('#ed .zback-row').length`), 0);
+await click('#ed .ztab:nth-child(2) .ztab-name');
 await sleep(300);
 eq('a linked zettel lists who links to it, newest first',
-  await ev(`[...document.querySelectorAll('#panes .zback-row')].map(b => b.textContent)`),
+  await ev(`[...document.querySelectorAll('#ed .zback-row')].map(b => b.textContent)`),
   ['How a slip-box grows', 'Reading list']);
-await click('#panes .zback-row:nth-of-type(2)');
+await click('#ed .zback-row:nth-of-type(2)');
 await sleep(300);
 eq('a backlink opens as a preview', await tabs(), ['How a slip-box grows', '~*Reading list']);
 
 // [[ suggestions, in the kept tab.
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(300);
 await cursor(-1);
 await type('\n[[');
@@ -325,8 +395,8 @@ ok('Enter inserts [[id]]', (await text()).endsWith(`[[${AB}]]`), JSON.stringify(
 await type('\n[[202612020900-u1u1]]');
 await key('Escape');
 await mouse(card('Loose idea'));
-eq('an unsaved link adds no backlink', await ev(`document.querySelectorAll('#panes .zback-row').length`), 0);
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+eq('an unsaved link adds no backlink', await ev(`document.querySelectorAll('#ed .zback-row').length`), 0);
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(300);
 
 // Ctrl+K, with the clipboard stubbed.
@@ -352,11 +422,11 @@ await key('k', CTRL);
 ok('a refused clipboard does the same', (await text()).endsWith('[]()'), JSON.stringify((await text()).slice(-30)));
 
 await key('f', CTRL);
-ok('Ctrl+F opens the find panel', await ev(`!!document.querySelector('#panes .cm-search')`));
+ok('Ctrl+F opens the find panel', await ev(`!!document.querySelector('#ed .cm-search')`));
 await key('Escape');
 await key('h', CTRL);
 eq('Ctrl+H opens it with the replace field focused', await ev(`document.activeElement.name`), 'replace');
-await ev(`(() => { const p = document.querySelector('#panes .cm-search');
+await ev(`(() => { const p = document.querySelector('#ed .cm-search');
   const set = (n, v) => { const i = p.querySelector('[name=' + n + ']'); i.value = v; i.dispatchEvent(new Event('change')); i.dispatchEvent(new Event('keyup')); };
   set('search', 'slip-box'); set('replace', 'box of slips');
   p.querySelector('[name=replaceAll]').click(); })()`);
@@ -371,7 +441,7 @@ eq('outside the editor Ctrl+F is the browser\'s', await ev(`window.__prevented`)
 // A [[link]] keeps its brackets around the title, in its own colour.
 await cursor(0);
 eq('a [[link]] shows its brackets, in teal on the light theme', await ev(`(() => {
-  const z = document.querySelector('#panes .md-z:not(.broken)');
+  const z = document.querySelector('#ed .md-z:not(.broken)');
   return [getComputedStyle(z, '::before').content, getComputedStyle(z, '::after').content, getComputedStyle(z).color]; })()`),
   ['"[["', '"]]"', 'rgb(14, 116, 144)']);
 
@@ -406,11 +476,11 @@ eq('and [[ suggests nothing', await sugg(), []);
 await ev(`(() => { const v = ${V}; const n = v.state.doc.length; v.dispatch({ changes: { from: n - 6, to: n, insert: '\\x60\\x60\\x60\\nafter' } }); })()`);
 await sleep(150);
 await cursor(-1);
-const code = () => ev(`[...document.querySelectorAll('#panes .cm-line')].filter(l => l.classList.contains('cm-code'))
+const code = () => ev(`[...document.querySelectorAll('#ed .cm-line')].filter(l => l.classList.contains('cm-code'))
   .map(l => (l.classList.contains('cm-fence') ? 'F:' : '') + l.textContent)`);
 eq('away from it, the fences fold, the opening one naming its language', await code(),
   ['F:python', 'import pandas as pd', '# a comment, not a heading [x](y)', '- not a bullet', 'def f():', '    return 1', 'F:']);
-eq('in mono', await ev(`getComputedStyle(document.querySelector('#panes .cm-code')).fontFamily.includes('monospace')`), true);
+eq('in mono', await ev(`getComputedStyle(document.querySelector('#ed .cm-code')).fontFamily.includes('monospace')`), true);
 const inCode = await ev(`${V}.state.doc.toString().indexOf('import pandas')`);
 await cursor(inCode);
 eq('with the cursor in it, the fences are raw', (await code()).filter(l => l.includes('`')), ['```python', '```']);
@@ -419,10 +489,10 @@ await shoot('zettelkasten-editor-1200');
 
 // ---- 5. images and the camera -------------------------------------------------------------------
 
-await click('#tabs .ztab:nth-child(1) .ztab-x');
+await click('#ed .ztab:nth-child(1) .ztab-x');
 await sleep(200);
 if (await shown('#ask')) { await click('#ask-discard'); await sleep(200); }
-await click('#tabs .ztab .ztab-x');
+await click('#ed .ztab .ztab-x');
 await sleep(200);
 const q0 = (await queue()).length;
 await fresh();
@@ -430,7 +500,7 @@ await mouse(card('Loose idea'), 2);
 await cursor(-1);
 await type('\n');
 await ev(`(async () => { const f = ${MAKE(1600, 1200)}; const dt = new DataTransfer(); dt.items.add(f);
-  document.querySelector('#panes .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
+  document.querySelector('#ed .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
 await sleep(800);
 ok('pasting an image opens the image popup', await shown('#imgpop'));
 eq('with 800 px and 70 preselected', await ev(`[...document.querySelectorAll('#imgpop .seg .on')].map(b => b.textContent)`), ['800', '70']);
@@ -443,7 +513,7 @@ await click('#imgpop [aria-label="Close"]');
 await sleep(300);
 ok('its x inserts nothing', !(await text()).includes('!['));
 await ev(`(async () => { const f = ${MAKE(400, 300)}; const dt = new DataTransfer(); dt.items.add(f);
-  document.querySelector('#panes .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
+  document.querySelector('#ed .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
 await sleep(800);
 eq('a 400px image is not enlarged', await ev(`document.querySelector('#imgpop .imgnum').value`), '400');
 await click('#imgpop [aria-label="Insert image"]');
@@ -451,7 +521,7 @@ await sleep(500);
 const ins = (await text()).match(/!\[\]\(\.\.\/\.\.\/imgs\/([0-9a-f]{16})\.jpg\)/);
 ok('the disk inserts ![](../../imgs/<16 hex>.jpg)', !!ins, (await text()).slice(-60));
 eq('and queues nothing yet', (await queue()).length, q0);
-await click('#panes .zbar [aria-label="Save"]');
+await click('#ed .zbar [aria-label="Save"]');
 await sleep(400);
 const q1 = (await queue()).slice(q0).map(i => i.path);
 eq('the save queues the image and the zettel together',
@@ -459,12 +529,12 @@ eq('the save queues the image and the zettel together',
 const q2 = (await queue()).length;
 await cursor(-1);
 await ev(`(async () => { const f = ${MAKE(300, 300)}; const dt = new DataTransfer(); dt.items.add(f);
-  document.querySelector('#panes .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
+  document.querySelector('#ed .cm-content').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); })()`);
 await sleep(800);
 await click('#imgpop [aria-label="Insert image"]');
 await sleep(400);
 await ev(`window.confirm = () => true`);
-await click('#tabs .ztab .ztab-x');
+await click('#ed .ztab .ztab-x');
 await sleep(200);
 if (await shown('#ask')) { await click('#ask-discard'); await sleep(200); }
 eq('a discarded tab queues neither', (await queue()).length, q2);
@@ -490,7 +560,7 @@ ok('with a tab focused it goes in at the cursor', /^# Photo!\[\]/.test(await tex
 
 // ---- 6. drafts kept ----------------------------------------------------------------------------
 
-await click('#tabs .ztab .ztab-x');
+await click('#ed .ztab .ztab-x');
 await sleep(200);
 if (await shown('#ask')) { await click('#ask-discard'); await sleep(200); }
 await fresh();
@@ -507,12 +577,12 @@ await open();
 await sleep(800);
 eq('after a reload the tabs come back in order, the same one focused', await tabs(), kept);
 eq('each with its draft', await text(), 'Some intro line\n\n# Hand title\n\nWritten by hand.\n');
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(400);
 ok('and its disk showing', (await text()).endsWith('Kept draft.') && await disk() === 'on');
-await click('#panes .zbar [aria-label="Save"]');
+await click('#ed .zbar [aria-label="Save"]');
 await sleep(300);
-await click('#tabs .ztab:nth-child(2) .ztab-x');
+await click('#ed .ztab:nth-child(2) .ztab-x');
 await sleep(200);
 if (await shown('#ask')) { await click('#ask-discard'); await sleep(200); }
 await open();
@@ -522,7 +592,7 @@ eq('a saved and a discarded draft are gone after a reload', back.tabs.map(t => !
 
 // A draft whose file another device has since changed: restored as typed, and saved against the
 // oid it was made on, which the drain then meets as a conflict.
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(300);
 await cursor(-1);
 await type(' Mine.');
@@ -537,10 +607,10 @@ await ev(`(async () => {
 })()`);
 await open();
 await sleep(800);
-await click('#tabs .ztab:nth-child(1) .ztab-name');
+await click('#ed .ztab:nth-child(1) .ztab-name');
 await sleep(300);
 ok('a draft whose file changed is restored as typed', (await text()).endsWith(' Mine.') && !(await text()).includes('Theirs.'));
-await click('#panes .zbar [aria-label="Save"]');
+await click('#ed .zbar [aria-label="Save"]');
 await sleep(300);
 eq('and its save is queued against the oid it was made on, not the newer one',
   (await queue()).filter(i => i.path.endsWith(`${AB}.md`)).at(-1).baseOid, base);
@@ -596,8 +666,8 @@ const nt = (await tabs()).length;
 await click('#tagside .ztag-row:nth-child(2) .ztag-add');
 await sleep(600);
 ok('the + opens a new zettel carrying the tag', (await tabs()).length === nt + 1
-  && await ev(`document.querySelector('#panes .ztagrow').textContent`) === '#reading');
-await click('#tabs .ztab:last-child .ztab-x');
+  && await ev(`document.querySelector('#ed .ztagrow').textContent`) === '#reading');
+await click('#ed .ztab:last-child .ztab-x');
 await sleep(200);
 
 const q3 = (await queue()).length;

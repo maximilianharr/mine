@@ -758,6 +758,14 @@ not once `mine.confirmDiscard` is off; and that the fixture's image is drawn fro
 the open tab. At 360 px, that a tap opens the zettel full-screen and its
 `x` returns to the list.
 
+**Panes.** That one pane shows with the two split toggles off; that split right adds an empty
+pane to its right and split down then makes four, the third under the first; that a card opens in
+the pane last worked in, and one already open in another pane is focused there; that a tab dragged
+onto another pane moves there with its editor, that pane becoming the one opening goes to, that
+dropped on a tab in its own bar it goes before it, and that a dragged preview is kept; that the
+split and every pane's tabs outlive a reload; and that switching a split off with changes in its
+panes asks first, keep editing leaving it and discard closing those panes and their tabs.
+
 **Saving.** That a zettel opens with no disk; that an edit shows it; that the disk and Ctrl+S each
 write the file with a newer `updated`, the same `created`, a hand-added key kept, **no `title`
 key**, and **leave the tab open**. That `+` opens `# ` with the cursor after it, its disk disabled

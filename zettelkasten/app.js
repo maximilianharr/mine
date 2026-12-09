@@ -18,6 +18,8 @@ import {
 
 addIcons({
   tag: { d: 'M2.6 2.6h5.2l5.6 5.6-5.2 5.2-5.6-5.6zM5.4 5.4h.01', stroke: 1.4 },
+  splitv: { d: 'M2.5 3.5h11v9h-11zM8 3.5v9', stroke: 1.3 },
+  splith: { d: 'M2.5 3.5h11v9h-11zM2.5 8h11', stroke: 1.3 },
   camera: { d: 'M2.4 5.2h2.6l1.2-1.8h3.6l1.2 1.8h2.6v7.4H2.4zM8 6.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z', stroke: 1.3 }
 });
 
@@ -94,11 +96,17 @@ async function reload() {
 }
 
 // ---- tabs --------------------------------------------------------------------------------------
-// Each tab: { key, path, zettel, oid, preview, draft: { tags, body }, clean, images, ed, pane }.
-// At most one preview; editing it keeps it.
+// Each tab: { key, g, path, zettel, oid, preview, draft: { tags, body }, clean, images, ed, pane }.
+// `g` is the pane it is in, by place: 0 top left, 1 top right, 2 bottom left, 3 bottom right. Each
+// pane is an editor group of its own - its tabs, in the order of `tabs`; its focused tab; at most
+// one preview, which editing keeps - and opening goes to the pane last worked in.
 
 let tabs = [];
-let focus = null;    // the focused tab's key
+let focusOf = {};    // pane → its focused tab's key
+let active = 0;      // the pane last worked in
+const SPLIT = { cols: 1, rows: 1 };
+const groups = () => [0, 1, 2, 3].filter(g => g % 2 < SPLIT.cols && (g >> 1) < SPLIT.rows);
+const inGroup = g => tabs.filter(t => t.g === g);
 
 const snap = d => JSON.stringify([d.tags, d.body]);
 // Changed since opened; a new zettel always has something to save, but asks before closing only
@@ -106,7 +114,7 @@ const snap = d => JSON.stringify([d.tags, d.body]);
 const changed = t => snap(t.draft) !== t.clean;
 const dirty = t => !t.zettel || changed(t);
 const tabOf = path => tabs.find(t => t.path === path);
-const current = () => tabs.find(t => t.key === focus) ?? null;
+const current = () => tabs.find(t => t.key === focusOf[active]) ?? null;
 let mint = 0;
 
 function setDraft(t, z) {
@@ -120,10 +128,10 @@ function openZettel(z, preview) {
   let t = tabOf(z.path);
   if (t) { if (!preview) t.preview = false; }
   else {
-    t = { key: `t${++mint}`, path: z.path, zettel: z, oid: z.oid, preview, images: [] };
+    t = { key: `t${++mint}`, g: active, path: z.path, zettel: z, oid: z.oid, preview, images: [] };
     setDraft(t, z);
-    // The preview is replaced in its place. It is never one with changes: editing one keeps it.
-    const old = preview ? tabs.findIndex(x => x.preview) : -1;
+    // The pane's preview is replaced in its place. It is never one with changes: editing one keeps it.
+    const old = preview ? tabs.findIndex(x => x.preview && x.g === active) : -1;
     if (old >= 0) { drop(tabs[old]); tabs[old] = t; } else tabs.push(t);
   }
   show(t);
@@ -131,7 +139,7 @@ function openZettel(z, preview) {
 
 // A new zettel, kept; `tags` from the tag list's `+`.
 function newZettel(tags = [], then) {
-  const t = { key: `t${++mint}`, path: null, zettel: null, oid: null, preview: false, images: [] };
+  const t = { key: `t${++mint}`, g: active, path: null, zettel: null, oid: null, preview: false, images: [] };
   setDraft(t, null);
   t.draft.tags = tags;
   t.clean = snap(t.draft);
@@ -147,25 +155,64 @@ function drop(t) {
 
 function show(t, then) {
   closePops();
-  focus = t.key;
+  focusOf[t.g] = t.key;
+  active = t.g;
   render();
   keepNow();
-  mount(t).then(ed => { if (ed && focus === t.key) (then ?? (e => e.focus()))(ed); });
+  mount(t).then(ed => { if (ed && focusOf[t.g] === t.key) (then ?? (e => e.focus()))(ed); });
 }
 
-function closeTab(t) {
-  drop(t);
-  const i = tabs.indexOf(t);
-  tabs = tabs.filter(x => x !== t);
+// The tab pane g focuses once `gone` leave it: the next one along, else the one before.
+function beside(g, gone) {
+  const list = inGroup(g), i = list.findIndex(t => t.key === focusOf[g]);
+  return [...list.slice(i + 1), ...list.slice(0, i).reverse()].find(t => !gone.includes(t))?.key ?? null;
+}
+
+function closeTabs(gone) {
   // On a phone closing goes back to the list; on a desktop to the tab beside it.
-  if (focus === t.key) focus = phone() ? null : (tabs[i] ?? tabs[i - 1])?.key ?? null;
+  for (const g of new Set(gone.map(t => t.g)))
+    if (gone.some(t => t.key === focusOf[g])) focusOf[g] = phone() ? null : beside(g, gone);
+  for (const t of gone) drop(t);
+  tabs = tabs.filter(t => !gone.includes(t));
   render();
   keepNow();
 }
 
-function askClose(t) {
-  if (changed(t) && S.prefs.confirmDiscard) return ask(() => closeTab(t));
-  closeTab(t);
+// One question for however many have changes; keep editing closes none of them.
+function askClose(gone) {
+  const n = gone.filter(changed).length;
+  if (n && S.prefs.confirmDiscard) return ask(() => closeTabs(gone), n);
+  closeTabs(gone);
+}
+
+// A tab dropped on a pane moves there, before the tab it was dropped on or at the end, and is kept;
+// dropped in its own tab bar it is reordered.
+function moveTab(t, g, before) {
+  if (before === t) return;
+  if (t.g !== g) {
+    if (focusOf[t.g] === t.key) focusOf[t.g] = beside(t.g, [t]);
+    t.g = g;
+    t.preview = false;
+  }
+  tabs.splice(tabs.indexOf(t), 1);
+  tabs.splice(before ? tabs.indexOf(before) : tabs.length, 0, t);
+  show(t);
+}
+
+// The two toggles: a second column, a second row. Switching one off closes the panes it made and
+// their tabs; with unsaved changes it asks first, and keep editing leaves the split as it was.
+function split(k) {
+  if (SPLIT[k] === 1) { SPLIT[k] = 2; render(); keepNow(); return; }
+  const stays = g => k === 'cols' ? g % 2 === 0 : g < 2;
+  const gone = tabs.filter(t => !stays(t.g));
+  const go = () => {
+    SPLIT[k] = 1;
+    if (!stays(active)) active = 0;
+    closeTabs(gone);
+  };
+  const n = gone.filter(changed).length;
+  if (n && S.prefs.confirmDiscard) return ask(go, n);
+  go();
 }
 
 // ---- the editor column -------------------------------------------------------------------------
@@ -205,35 +252,52 @@ async function mountNow(t) {
 }
 
 function placePane(t) {
-  const holder = $(`#panes .zhold[data-key="${t.key}"] .zedit`);
+  const holder = $(`#ed .zhold[data-key="${t.key}"] .zedit`);
   if (holder && t.pane && t.pane.parentNode !== holder) holder.append(t.pane);
 }
 
 // The title line as typed; a hand-written file without one keeps the title it is listed by.
 const tabName = t => titleLine(t.draft.body) || t.zettel?.title || 'Untitled';
 
-function drawTabBar() {
-  $('#tabs').replaceChildren(...tabs.map(t => {
-    const b = el('div', `ztab${t.key === focus ? ' on' : ''}${t.preview ? ' preview' : ''}`);
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', String(t.key === focus));
-    b.dataset.key = t.key;
-    const name = el('button', 'ztab-name', tabName(t));
-    name.type = 'button';
-    name.addEventListener('click', e => {
-      if (e.detail >= 2 && t.preview) { t.preview = false; drawTabBar(); keep(); }
-      else if (focus !== t.key) show(t);
-    });
-    const x = iconBtn('x', dirty(t) ? 'Close — unsaved changes' : 'Close', `ztab-x${dirty(t) ? ' dirty' : ''}`);
-    x.addEventListener('click', () => askClose(t));
-    b.append(name, x);
-    return b;
-  }));
+let dragged = null;   // the tab being dragged to another pane
+
+function tabEl(t) {
+  const on = focusOf[t.g] === t.key;
+  const b = el('div', `ztab${on ? ' on' : ''}${t.preview ? ' preview' : ''}`);
+  b.setAttribute('role', 'tab');
+  b.setAttribute('aria-selected', String(on));
+  b.dataset.key = t.key;
+  b.draggable = true;
+  b.addEventListener('dragstart', e => {
+    dragged = t;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', tabName(t));
+  });
+  b.addEventListener('dragend', () => { dragged = null; dropMark(null); });
+  const name = el('button', 'ztab-name', tabName(t));
+  name.type = 'button';
+  name.addEventListener('click', e => {
+    if (e.detail >= 2 && t.preview) { t.preview = false; drawTabBar(); keep(); }
+    else if (!on || active !== t.g) show(t);
+  });
+  const x = iconBtn('x', dirty(t) ? 'Close — unsaved changes' : 'Close', `ztab-x${dirty(t) ? ' dirty' : ''}`);
+  x.addEventListener('click', () => askClose([t]));
+  b.append(name, x);
+  return b;
 }
+
+function drawTabBar() {
+  for (const bar of document.querySelectorAll('#ed .ztabs'))
+    bar.replaceChildren(...inGroup(+bar.closest('.zgroup').dataset.g).map(tabEl));
+}
+
+const dropMark = box => {
+  for (const b of document.querySelectorAll('#ed .zgroup')) b.classList.toggle('drop-on', b === box);
+};
 
 // The row over the body: tags at the left, trashcan and disk at the right; on a phone the `x`.
 function drawBar(t) {
-  const bar = $(`#panes .zhold[data-key="${t.key}"] .zbar`);
+  const bar = $(`#ed .zhold[data-key="${t.key}"] .zbar`);
   if (!bar) return;
   const tags = el('button', `ftap ztagrow${t.draft.tags.length ? '' : ' unset'}`,
     t.draft.tags.length ? tagLine(t.draft.tags) : 'Tags');
@@ -252,11 +316,11 @@ function drawBar(t) {
     kids.push(disk);
   }
   const x = iconBtn('x', 'Close', 'zclose');
-  x.addEventListener('click', () => askClose(t));
+  x.addEventListener('click', () => askClose([t]));
   kids.push(x);
   bar.replaceChildren(...kids);
   // The tab's name follows the title line as it is typed.
-  const name = $(`#tabs .ztab[data-key="${t.key}"] .ztab-name`);
+  const name = $(`#ed .ztab[data-key="${t.key}"] .ztab-name`);
   if (name) name.textContent = tabName(t);
 }
 
@@ -274,23 +338,68 @@ function backlinkList(t) {
   return sec;
 }
 
+function splitBtn(k, ic, text) {
+  const on = SPLIT[k] === 2;
+  const b = iconBtn(ic, text, `zsplit${on ? ' on' : ''}`);
+  b.setAttribute('aria-pressed', String(on));
+  b.addEventListener('click', () => split(k));
+  return b;
+}
+
+// A pane: its tab bar, the split toggles at the right of the top left one's, and its focused tab.
+function group(g) {
+  const box = el('div', `zgroup${g === active ? ' active' : ''}`);
+  box.dataset.g = g;
+  const bar = el('div', 'ztabs');
+  bar.setAttribute('role', 'tablist');
+  const head = el('div', 'zhead');
+  head.append(bar);
+  if (g === 0) head.append(splitBtn('cols', 'splitv', 'Split right'), splitBtn('rows', 'splith', 'Split down'));
+  const body = el('div', 'zpanes');
+  const t = tabs.find(x => x.g === g && x.key === focusOf[g]);
+  if (t) {
+    const hold = el('div', 'zhold');
+    hold.dataset.key = t.key;
+    hold.append(el('div', 'zbar'), el('div', 'zedit'));
+    const back = backlinkList(t);
+    if (back) hold.append(back);
+    body.append(hold);
+  } else body.append(el('p', 'empty', inGroup(g).length ? '' : 'Click a zettel to open it; double-click to keep it open.'));
+  box.append(head, body);
+  // Working in a pane makes it the one opening goes to.
+  box.addEventListener('pointerdown', () => {
+    if (active === g) return;
+    active = g;
+    for (const b of document.querySelectorAll('#ed .zgroup')) b.classList.toggle('active', b === box);
+    keep();
+  }, true);
+  box.addEventListener('dragover', e => {
+    if (!dragged) return;
+    e.preventDefault();
+    dropMark(box);
+  });
+  box.addEventListener('drop', e => {
+    if (!dragged) return;
+    e.preventDefault();
+    const t = dragged;
+    dragged = null;
+    dropMark(null);
+    moveTab(t, g, tabs.find(x => x.key === e.target.closest?.('.ztab')?.dataset.key));
+  });
+  return box;
+}
+
 function renderTabs() {
   document.body.classList.toggle('reading', !!current());
+  const ed = $('#ed');
+  ed.style.setProperty('--cols', SPLIT.cols);
+  ed.style.setProperty('--rows', SPLIT.rows);
+  ed.replaceChildren(...groups().map(group));
   drawTabBar();
-  const t = current();
-  if (!t) {
-    $('#panes').replaceChildren(el('p', 'empty', tabs.length ? '' : 'Click a zettel to open it; double-click to keep it open.'));
-    return;
+  for (const t of tabs) if (focusOf[t.g] === t.key && groups().includes(t.g)) {
+    drawBar(t);
+    if (t.ed) placePane(t); else mount(t);
   }
-  const hold = el('div', 'zhold');
-  hold.dataset.key = t.key;
-  const edit = el('div', 'zedit');
-  hold.append(el('div', 'zbar'), edit);
-  const back = backlinkList(t);
-  if (back) hold.append(back);
-  $('#panes').replaceChildren(hold);
-  drawBar(t);
-  if (t.ed) placePane(t); else mount(t);
 }
 
 // ---- the tags row's popup ------------------------------------------------------------------------
@@ -376,15 +485,16 @@ async function removeZettel(t) {
   if (!confirm(`Delete "${t.zettel.title}"?`)) return;
   const { path, title } = t.zettel;
   await deleteZettel(path);
-  closeTab(t);
+  closeTabs([t]);
   await reload();
   sync.push(`zettelkasten: delete "${title}"`);
 }
 
 let pendingClose = null;
 
-function ask(then) {
+function ask(then, n = 1) {
   pendingClose = then;
+  $('#ask .ask-q').textContent = n > 1 ? `Discard the changes in ${n} zettels?` : 'Discard the changes?';
   $('#ask-never').checked = false;
   $('#ask').hidden = false;
 }
@@ -438,9 +548,9 @@ function keep() {
 function keepNow() {
   clearTimeout(keeping);
   return setKV('zettelkasten.tabs', {
-    focus,
+    split: { ...SPLIT }, active, focus: focusOf,
     tabs: tabs.map(t => ({
-      key: t.key, path: t.path, oid: t.oid, preview: t.preview,
+      key: t.key, g: t.g, path: t.path, oid: t.oid, preview: t.preview,
       draft: dirty(t) ? t.draft : null, images: t.images.map(({ path, blob }) => ({ path, blob }))
     }))
   });
@@ -451,21 +561,26 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepN
 
 async function restore() {
   const kept = await getKV('zettelkasten.tabs');
-  if (!kept?.tabs?.length) return;
-  for (const k of kept.tabs) {
+  if (!kept) return;
+  Object.assign(SPLIT, kept.split);
+  if (groups().includes(kept.active)) active = kept.active;
+  // Kept before the split, the focus was the one tab's key.
+  const focus = typeof kept.focus === 'string' ? { 0: kept.focus } : kept.focus ?? {};
+  for (const k of kept.tabs ?? []) {
     const z = k.path ? S.zettels.find(x => x.path === k.path) : null;
     if (k.path && !z && !k.draft) continue;
-    const t = { key: `t${++mint}`, path: z ? k.path : null, zettel: z, oid: z ? (k.draft ? k.oid : z.oid) : null,
+    const g = groups().includes(k.g) ? k.g : 0;
+    const t = { key: `t${++mint}`, g, path: z ? k.path : null, zettel: z, oid: z ? (k.draft ? k.oid : z.oid) : null,
       preview: !!k.preview, images: k.images ?? [] };
     setDraft(t, z);
     if (k.draft) t.draft = { tags: [...k.draft.tags], body: k.draft.body };
     for (const img of t.images) holdImage(img);
     tabs.push(t);
-    if (k.key === kept.focus) focus = t.key;
+    if (focus[g] === k.key) focusOf[g] = t.key;
   }
-  focus ??= tabs.at(-1)?.key ?? null;
+  for (const g of groups()) focusOf[g] ??= inGroup(g).at(-1)?.key ?? null;
   // On a phone the list comes first: a kept tab waits behind it rather than covering it.
-  if (phone()) focus = null;
+  if (phone()) focusOf = {};
   render();
 }
 

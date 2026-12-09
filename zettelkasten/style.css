@@ -87,14 +87,31 @@
 .md-z.broken { color: var(--muted); text-decoration: line-through; }
 
 /* ---- the editor column ---- */
-.zed { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
-.ztabs { flex: none; display: flex; overflow-x: auto; padding-left: .6rem; border-bottom: 1px solid var(--line); }
-.ztabs:empty { display: none; }
+.zed { border-left: 1px solid var(--line); }
+/* Split, a grid of up to two columns and two rows of panes, each with its own tab bar. The pane
+   last worked in underlines its focused tab. */
+#zk .zed { overflow: hidden; }
+.zed {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr));
+}
+.zgroup { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.zgroup[data-g="1"], .zgroup[data-g="3"] { border-left: 1px solid var(--line); }
+.zgroup[data-g="2"], .zgroup[data-g="3"] { border-top: 1px solid var(--line); }
+.zgroup.drop-on { outline: 2px solid color-mix(in srgb, var(--link) 55%, transparent); outline-offset: -2px; }
+.zhead { flex: none; display: flex; align-items: center; min-height: 2.1rem; border-bottom: 1px solid var(--line); }
+.ztabs { flex: 1; min-width: 0; align-self: stretch; display: flex; overflow-x: auto; padding-left: .6rem; scrollbar-width: none; }
+.zsplit { flex: none; width: 1.8rem; height: 1.8rem; color: var(--muted); }
+.zsplit:last-child { margin-right: .3rem; }
+.zsplit svg { width: 1rem; height: 1rem; }
+.zsplit:hover { color: var(--fg); }
+.zsplit.on { color: var(--fg); background: var(--soft); }
 .ztab {
   flex: none; display: flex; align-items: center; max-width: 14rem;
   border-right: 1px solid var(--line); color: var(--muted);
 }
-.ztab.on { color: var(--fg); background: var(--raise); box-shadow: inset 0 -2px 0 var(--link); }
+.ztab.on { color: var(--fg); background: var(--raise); }
+.zgroup.active .ztab.on { box-shadow: inset 0 -2px 0 var(--link); }
 .ztab-name {
   min-width: 0; padding: .45rem .2rem .45rem .7rem; font-size: .85rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit;
@@ -176,10 +193,12 @@
 /* No tag list and no third column: the list fills the screen, and an open zettel covers it. */
 @media (max-width: 599px) {
   #zk .view { display: block; overflow-y: auto; }
-  .ztagside, .ztabs, .zgrip, .zfold { display: none !important; }
+  .ztagside, .zhead, .zgrip, .zfold { display: none !important; }
   .zed { display: none; }
+  .zgroup:not(.active) { display: none; }
+  .zgroup { flex: 1; border: 0 !important; }
   body.reading .zed {
-    display: flex; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--bg);
+    display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--bg);
     padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
   }
   .zhold { padding: .3rem .8rem 2rem; }

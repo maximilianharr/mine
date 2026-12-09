@@ -123,8 +123,10 @@ which the tab keeps with its draft; the save queues it with `writeBinary` beside
 Each tab holds a **draft** — tags, body, and the images pasted since the last save — compared
 with the file as opened; the disk shows when the two differ.
 
-**The tabs and their drafts are kept in IndexedDB**, under `zettelkasten.tabs` in `kv`: the open
-ids in order, which is the preview, which is focused, and per tab the draft with the `oid` of the
+**The tabs and their drafts are kept in IndexedDB**, under `zettelkasten.tabs` in `kv`: the split
+(`cols` and `rows`, each 1 or 2), the pane last worked in, the open ids in order, the pane each is
+in (0 top left, 1 top right, 2 bottom left, 3 bottom right), which are previews, which is focused
+in each pane, and per tab the draft with the `oid` of the
 file it was opened from. Typing is written a fraction of a second after it stops; opening,
 closing and saving a tab are written at once, since a reload may follow straight after; and
 `pagehide` and a hidden page write it too, the last events a killed phone app reliably gets. Boot

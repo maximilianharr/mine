@@ -119,10 +119,29 @@ editor.
 - **Editing a preview tab keeps it.** A change you have not saved is never replaced away by a
   click on another card.
 - A card whose zettel is already open focuses its tab instead of opening a second.
+- **A tab is dragged** to reorder it in its bar — dropped on a tab it goes before it — or onto
+  another pane to move it there, where it is kept rather than a preview.
 
 A tab shows the title and an `x`, with a dot in place of the `x` while it has unsaved changes.
 Closing a tab with changes asks first — **discard** or **keep editing**, with **don't ask
 again** — the calendar's prompt and the same Mine-wide setting.
+
+### Split
+
+**Two toggles at the right end of the top left pane's tab bar** split the editor: **split right**
+(a rectangle halved by a vertical line) adds a second column of panes, **split down** (halved by a
+horizontal line) a second row. So the editor is 1×1, 2×1, 1×2 or 2×2, and nothing else; a toggle
+that is on shows pressed. A new pane is empty.
+
+**Each pane is an editor group of its own**, as in a code editor: its own tab bar, its own focused
+tab and its own preview. **A card, a search result or a link opens in the pane last worked in**,
+whose focused tab is underlined. A zettel is open in one pane at most: its card focuses it where
+it is, since two editors on one draft would have to be kept in step.
+
+**Switching a toggle off closes the panes it made, and their tabs.** If any has unsaved changes it
+asks first, once for all of them; keep editing leaves the split as it was. A pane whose last tab is
+closed stays, empty: panes come and go by the toggles only. The split and every pane's tabs are
+remembered with the tabs. A phone has no split and shows one zettel at a time.
 
 ## A zettel open
 
