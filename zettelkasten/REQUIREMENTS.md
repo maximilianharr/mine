@@ -126,6 +126,11 @@ A tab shows the title and an `x`, with a dot in place of the `x` while it has un
 Closing a tab with changes asks first — **discard** or **keep editing**, with **don't ask
 again** — the calendar's prompt and the same Mine-wide setting.
 
+**Right-clicking a tab** opens a small menu at the pointer: **close**, **close others** and
+**close all**, the last two within that tab's own pane. Closing several with unsaved changes asks
+once — "Discard the changes in 3 zettels?" — and keep editing closes none of them, the unchanged
+included. Escape or a click elsewhere closes the menu.
+
 ### Split
 
 **Two toggles at the right end of the top left pane's tab bar** split the editor: **split right**

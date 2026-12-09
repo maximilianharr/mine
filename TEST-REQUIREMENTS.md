@@ -766,6 +766,10 @@ dropped on a tab in its own bar it goes before it, and that a dragged preview is
 split and every pane's tabs outlive a reload; and that switching a split off with changes in its
 panes asks first, keep editing leaving it and discard closing those panes and their tabs.
 
+**A tab's menu.** That right-clicking a tab offers close, close others and close all, and Escape
+closes it; that close others with changes in two asks once, naming two, keep editing closing none
+and discard closing the others; that close all closes only its own pane's tabs; and close that one.
+
 **Saving.** That a zettel opens with no disk; that an edit shows it; that the disk and Ctrl+S each
 write the file with a newer `updated`, the same `created`, a hand-added key kept, **no `title`
 key**, and **leave the tab open**. That `+` opens `# ` with the cursor after it, its disk disabled

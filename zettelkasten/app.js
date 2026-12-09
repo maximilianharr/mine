@@ -274,6 +274,7 @@ function tabEl(t) {
     e.dataTransfer.setData('text/plain', tabName(t));
   });
   b.addEventListener('dragend', () => { dragged = null; dropMark(null); });
+  b.addEventListener('contextmenu', e => { e.preventDefault(); tabMenu(t, e.clientX, e.clientY); });
   const name = el('button', 'ztab-name', tabName(t));
   name.type = 'button';
   name.addEventListener('click', e => {
@@ -285,6 +286,30 @@ function tabEl(t) {
   b.append(name, x);
   return b;
 }
+
+// Close, close others, close all - within the tab's own pane, with one question for them all.
+function tabMenu(t, x, y) {
+  closePops();
+  const m = $('#tabmenu');
+  m.replaceChildren(...[
+    ['close', () => [t]],
+    ['close others', () => inGroup(t.g).filter(o => o !== t)],
+    ['close all', () => inGroup(t.g)]
+  ].map(([text, which]) => {
+    const b = el('button', 'mrow', text);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.addEventListener('click', () => { m.hidden = true; askClose(which()); });
+    return b;
+  }));
+  m.hidden = false;
+  m.style.left = `${Math.min(x, innerWidth - m.offsetWidth - 8)}px`;
+  m.style.top = `${Math.min(y, innerHeight - m.offsetHeight - 8)}px`;
+}
+
+document.addEventListener('pointerdown', e => {
+  if (!$('#tabmenu').hidden && !$('#tabmenu').contains(e.target)) $('#tabmenu').hidden = true;
+}, true);
 
 function drawTabBar() {
   for (const bar of document.querySelectorAll('#ed .ztabs'))
@@ -822,7 +847,7 @@ for (const [grip, k, min, max] of [['#grip-tags', 'tagw', 80, 360], ['#grip-list
 
 const sync = createSync({ line: $('#sync'), hint: ' — tap for details', onPulled: reload });
 
-registerPops(['#search-pop', '#menu-pop', '#filter-pop', '#filter-sub', '#settings-panel', '#logs-panel']);
+registerPops(['#tabmenu', '#search-pop', '#menu-pop', '#filter-pop', '#filter-sub', '#settings-panel', '#logs-panel']);
 
 S.prefs = await loadPrefs();
 applyTheme(S.prefs.theme);

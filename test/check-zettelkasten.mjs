@@ -283,6 +283,53 @@ await click('#ed .zsplit[aria-label="Split right"]');
 await sleep(300);
 eq('and Split right off leaves one pane', await panes(), ['0*:*One idea per slip']);
 
+// ---- 2c. a tab's right-click menu -----------------------------------------------------------------
+
+await fresh();
+for (const t of ['One idea per slip', 'Loose idea', 'Reading list']) await mouse(card(t), 2);
+for (const t of ['Loose idea', 'Reading list']) { await mouse(card(t)); await cursor(-1); await type(' x'); }
+const menu = async t => {
+  await ev(`(() => { const r = ${tabEl(t)}.getBoundingClientRect();
+    ${tabEl(t)}.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 2 }));
+    ${tabEl(t)}.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5 })); })()`);
+  await sleep(150);
+};
+const item = text => `[...document.querySelectorAll('#tabmenu .mrow')].find(b => b.textContent === ${JSON.stringify(text)}).click()`;
+await menu('One idea per slip');
+eq('right-clicking a tab offers close, close others and close all',
+  await ev(`[...document.querySelectorAll('#tabmenu .mrow')].map(b => b.textContent)`), ['close', 'close others', 'close all']);
+await key('Escape');
+ok('Escape closes it', !(await shown('#tabmenu')));
+await menu('One idea per slip');
+await ev(item('close others'));
+await sleep(150);
+eq('close others with changes in two asks once, for both', [await shown('#ask'), await ev(`document.querySelector('#ask .ask-q').textContent`)],
+  [true, 'Discard the changes in 2 zettels?']);
+await click('#ask-keep');
+await sleep(150);
+eq('keep editing closes none of them', (await tabs()).length, 3);
+await menu('One idea per slip');
+await ev(item('close others'));
+await sleep(150);
+await click('#ask-discard');
+await sleep(300);
+eq('discard closes the others', await tabs(), ['*One idea per slip']);
+await mouse(card('Hand title'), 2);
+await click('#ed .zsplit[aria-label="Split right"]');
+await sleep(200);
+await mouse(pane(1));
+await mouse(card('Loose idea'), 2);
+await menu('Loose idea');
+await ev(item('close all'));
+await sleep(300);
+eq('close all closes only the tabs of its pane', await panes(), ['0:One idea per slip|*Hand title', '1*:']);
+await menu('Hand title');
+await ev(item('close'));
+await sleep(300);
+eq('close closes that tab', await panes(), ['0*:*One idea per slip', '1:']);
+await click('#ed .zsplit[aria-label="Split right"]');
+await sleep(200);
+
 // ---- 3. saving ---------------------------------------------------------------------------------
 
 await fresh();
