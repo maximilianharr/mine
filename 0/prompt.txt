@@ -1,0 +1,52 @@
+/grill-me In the markdown editor of the zettelkasten, add the following features:
+
+- add code block support, e.g. like ```python import pandas as pd``` 
+- When user starts line with `- ` and writes something to this bulletpoint and presses enter,  then add another '- ' in next line for the next bullet point. Do not show the bullet points differently.
+- For links between notes leave the '[[ ]]' and make them cyan for dark mode and a nice, suitable other color for other modes.
+- At the right of tabs add a rectangular icon to split vertically/horizontally the markdown preview. Its a toggle. So only 1x1, 2x1, 1x2 or 2x2 are possible
+- Zettels can be moved between the splitted windows. If a splitted window is closed the zettels are closed as well
+- When user clicks on a tag in ztagside then unset all other tags. I want this to feel like viewing files in a folder.
+- Make the ztagsside and zlist on the left resizeable width by selecting and moving the vertical line. 
+- Add a separate zfold for ztagside as well
+- if both ztagside and zlist are folded, then only show one '>' unfold button which onfolds both
+- when the user right-clicks on a tab, then add options 'close', 'close all', close others'
+
+---
+
+Yes, your recommendation a).
+
+---
+
+that is what I meant. Thank you
+
+---
+
+your proposal sounds very good.
+
+---
+
+yes, that is what I want
+
+---
+
+yes, go with that
+
+---
+
+great. I like it
+
+---
+
+agreed
+
+---
+
+plain monospace with no highlighting is fine for now
+
+---
+
+yes
+
+---
+
+Yes, start building. Then commit each step. At the end push so that I can check on my browser/phone
