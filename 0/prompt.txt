@@ -1,0 +1,14 @@
+/grill-me I have a feature request for apps in this repo, which I provided below. Your task is to question me about these if they contradict with the existing app or requirements (normal, technical, test, etc). After collecting the user input update the respective requirement markdown files. Prompt the user if things are unclear or if you need additional input. Do not guess unless obvious.
+```
+calendar
+- In calendar week do not show time in title. Especially in mobile view.
+zettelkasten
+- decrease the space on the left and right of the editor. Currently the space left and right of the text is quite large for wide windows and small for narrow one. Just keep it always tight. so nearly the full width is used except for the minimal space that is used for narrow windows as well
+- For long notes in zettelkasten rework the scrollbar. It doesn't look good. Just indicate by a small vertical line that moves downwards as most viewers do. Keep it simple, lean, thin. Use a nice theme color to distinct from background
+global
+- In the filter settings there is a checkbox left of each item. That does not look good. Just highlight the selected items with another suitable background color instead. Similar to ztagside of zettelkasen
+```
+
+---
+
+commit. then implement. then commit and push. I will then test the app and provide feedback.
