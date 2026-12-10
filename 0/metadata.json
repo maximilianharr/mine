@@ -1,0 +1,86 @@
+{
+  "cli_version": "0.13.4",
+  "checkpoint_id": "01M9FDG5P1DB8XVNHMTFYHC66E",
+  "session_id": "65425d53-8c31-47c8-aa1c-7faad05cb368",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-10T07:25:52.062690024Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "TEST-REQUIREMENTS.md",
+    "calendar/settings.js",
+    "calendar/style.css",
+    "calendar/ui.js",
+    "calendar/views.js",
+    "notes/app.js",
+    "shared/ui.js",
+    "style.css",
+    "test/check-calendar.mjs",
+    "test/check-notes.mjs",
+    "test/check-zettelkasten.mjs",
+    "zettelkasten/app.js",
+    "zettelkasten/style.css"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "fbfd27017dbf",
+  "checkpoint_transcript_start": 460,
+  "transcript_lines_at_start": 460,
+  "compact_transcript_start": 54,
+  "token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 53866,
+    "cache_read_tokens": 5735703,
+    "output_tokens": 27517,
+    "api_call_count": 50
+  },
+  "session_token_usage": {
+    "input_tokens": 178,
+    "cache_creation_tokens": 124928,
+    "cache_read_tokens": 8080566,
+    "output_tokens": 45787,
+    "api_call_count": 88
+  },
+  "redaction": {
+    "replacements": 15,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 15,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-claude-code-grill-me-2026-12-10T06:40:54.679285881Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "grill-me"
+      },
+      "source": {
+        "agent": "claude-code",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "30f74138deac",
+      "timestamp": "2026-12-10T06:40:54.679285881Z",
+      "native": {
+        "command": "/grill-me"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/grill-me",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 1
+  }
+}

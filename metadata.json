@@ -1,0 +1,52 @@
+{
+  "cli_version": "0.13.4",
+  "checkpoint_id": "01M9FDG5P1DB8XVNHMTFYHC66E",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "TEST-REQUIREMENTS.md",
+    "calendar/settings.js",
+    "calendar/style.css",
+    "calendar/ui.js",
+    "calendar/views.js",
+    "notes/app.js",
+    "shared/ui.js",
+    "style.css",
+    "test/check-calendar.mjs",
+    "test/check-notes.mjs",
+    "test/check-zettelkasten.mjs",
+    "zettelkasten/app.js",
+    "zettelkasten/style.css"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": ""
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 100,
+    "cache_creation_tokens": 53866,
+    "cache_read_tokens": 5735703,
+    "output_tokens": 27517,
+    "api_call_count": 50
+  },
+  "redaction": {
+    "replacements": 15,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 15,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
