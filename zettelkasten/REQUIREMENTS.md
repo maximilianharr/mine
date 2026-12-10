@@ -90,7 +90,8 @@ The sync line sits below the columns, or above them with the header docked at th
 the filter shown a second time. **It is browsed like folders**: a click shows that tag alone,
 unticking every other, and a second click on the tag that is alone shows everything again.
 **Ctrl+click** (Cmd+click) adds or takes away one tag and leaves the rest, as selecting several
-files does. The header's filter keeps its checkboxes, several at a time; on a phone it is the only
+files does. The header's filter ticks several at a time, its rows highlighted as here rather than
+boxed; on a phone it is the only
 way to filter. **Hovering a tag row shows a
 `+` and a pen at its right end.** The `+` opens a new zettel already carrying that tag; the pen
 renames the tag (see [Renaming a tag](#renaming-a-tag)). `untagged` has neither — the header's
@@ -153,6 +154,17 @@ remembered with the tabs. A phone has no split and shows one zettel at a time.
 Under the tab bar, **the tags row** at the left and **the trashcan** and **the disk** at the
 right, then the body in [the editor](#the-editor), and under it the [backlinks](#backlinks). The
 editor and the backlinks are the rest of the column and scroll together.
+
+**The text uses the pane's width.** Its margin left and right is a phone's — `0.8rem` — at every
+width, so a wide window is not a narrow column centred in empty space while a narrow one is cramped
+at the edge. It stops at **80rem** and centres from there, so a single pane on a very wide screen
+still has lines that can be read across; the tags row and the backlinks share the same edges.
+
+**Its scrollbar is a thin line**, in the accent (`--link`), on no track: on a long zettel it says
+where you are and moves down as you read, and is otherwise out of the way. It is the browser's own
+scrollbar, styled, so it can still be dragged — as thin as each browser allows, which is thinner in
+Chrome than in Firefox, and on a phone the system's own indicator. Only the editor's has it; the
+zettel list has none at all.
 
 ```
 #home #ideas                                   [trash] [disk]   something has been changed

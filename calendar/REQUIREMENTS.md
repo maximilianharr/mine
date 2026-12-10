@@ -256,7 +256,12 @@ has an add field of its own, directly above the stages and described under
   taller than the window between them, so the page never scrolls vertically in the month view at
   any width: a grid that filled the window and left the sync line hanging below it made the
   whole page scroll by the height of one line.
-- **Week** — columns are the days, rows are the 24 hours.
+- **Week** — columns are the days, rows are the 24 hours. **A timed block shows its title and no
+  time**, on a desktop and on a phone alike: where the block sits on the hour gutter already says
+  when it is, and a `09:00–10:00` line above the title took the top of every block — on a phone,
+  where a block is a seventh of the width, it was most of what the block had room for. The time is
+  one tap away in its popup. The spans in the top strip keep theirs (see below), and so does the
+  day view, which has the width.
 - **Day** — the week view for a single day, with more detail per entry, and **with no day header
   row**. The weekday and the date are already the period label in the top pane, and `TUE 20`
   repeated directly beneath that label was the same fact twice in the one view where there is
@@ -328,7 +333,8 @@ entry hidden behind a month cell's `+3`, or listed in the day preview, is moved 
 - **In the hour grid of the week and the day, a timed block also takes a new time**: the time
   its **top edge** lands on, in quarters of an hour — so a two-hour meeting held by its middle
   does not jump by an hour when it is picked up. The copy under the pointer reads the time it
-  would land on, `10:15–11:15`, while it moves. The block **keeps its length**, and it **ends by
+  would land on, `10:15–11:15`, while it moves — **in the week too**, where the block at rest
+  shows no time: a quarter of an hour cannot be aimed at by eye. The block **keeps its length**, and it **ends by
   midnight**: dropped lower than that, it starts as late as still ends at 24:00, rather than
   quietly becoming an entry across two days and leaving the grid for the top strip. An entry with
   no end keeps having none, and is placed as the hour it is drawn as.
@@ -1041,10 +1047,10 @@ there.
 | Logs (a centred panel) | the last sync attempt, the changes still queued, `push now`, `discard all` |
 
 **The stages and importance narrow every view, not only the board.** The stage list holds a
-checkbox per stage — `Todo`, `Doing`, `Done`, each with its colour. A month with the done ones out of it is as much a thing to want as a board of them.
+row per stage — `Todo`, `Doing`, `Done`, each with its colour. A month with the done ones out of it is as much a thing to want as a board of them.
 
 A stage switched off hides **tasks** and nothing else: an event has no stage to be judged by.
-**The Type row** holds a checkbox each for `Task` and `Event`, both ticked to start with;
+**The Type row** holds a row each for `Task` and `Event`, both ticked to start with;
 unticking one hides every entry of that type from the day, week, month and year views. **The board
 does not show the row**, because it holds nothing but tasks — and a type switched off there would
 be a filter that could only ever empty the board.
@@ -1061,8 +1067,12 @@ look at in the one place that lists them.
 
 **The categories, stages and types are each behind a row** — an icon with `Category`, `Stage` or
 `Type` beside it — so the filter stays short however many there are. A tap opens that list as a
-popup over the filter, one checkbox per item, each showing its colour where it has one; only one
-of them is open at a time. Its `x` or a second tap on the row shuts it
+popup over the filter, one row per item, each showing its colour where it has one; only one
+of them is open at a time. **There are no checkboxes** (see [How Mine looks](../REQUIREMENTS.md#how-mine-looks)):
+a row is clicked, and a ticked one is highlighted. Everything starts ticked here, so **the
+highlight means shown** — a fresh list is highlighted throughout, and a group switched off is the
+row that goes plain and muted, the same meaning the tag filters give it. `important only` is such
+a row as well, highlighted while it is on. Its `x` or a second tap on the row shuts it
 and leaves the filter; a tap outside shuts both. **A row's icon is lit while its list has something
 switched off.** A long list scrolls inside its popup. This is a view filter and is remembered per
 device; groups are *named and coloured* in the settings panel's **edit groups**, not here.
@@ -1100,7 +1110,7 @@ Those are labels only: the two renamed rows still read and write `kanban-interva
 **Groups are behind the button, not listed in the panel.** *Edit groups* opens the category
 popup in its manage-only form — every group with its colour, a `+ add`, a pen and a trashcan. A
 list in the panel grew with the repo and pushed the nine settings that never change below the
-fold, which is the one thing a settings panel must not do. The checkbox list in the filter is a
+fold, which is the one thing a settings panel must not do. The list in the filter is a
 different thing: it hides and shows, it names and colours nothing, and it is in an overlay with
 nothing below it to push.
 

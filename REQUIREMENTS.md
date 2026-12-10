@@ -123,6 +123,15 @@ one is never something to look for — and that corner is worth more to the butt
 habit than to the one aimed at deliberately. The save keeps its familiar place beside it, which
 is enough, because what makes it findable is the green disk and not the edge of the card.
 
+A third: **a filter has no checkboxes.** Every list in a filter — the calendar's categories,
+stages and types, the tags of notes and the Zettelkasten — and the calendar's `important only`
+are rows you click, and **a ticked row is highlighted** the way a selected tag is in the
+Zettelkasten's tag list: the soft background behind it and its words in the full ink at bold,
+where an unticked one is plain and muted. A column of boxes at the left edge was the one thing in
+the filter drawn as a form, and it said less than the row itself can. "Ticked" in these documents
+still names the state; it is the highlight that shows it. Settings toggles and the tags row's own
+popup in an open note keep their checkboxes — they edit something, and are not filters.
+
 ## Markdown bodies
 
 Every app keeps its text as markdown, so every app has to show it. **One renderer, in `shared/`,

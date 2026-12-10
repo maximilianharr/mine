@@ -453,8 +453,9 @@ opened it — the check that catches a third overlay mechanism growing back.
 
 **The filter dropdown.** That it holds a `Category` row, a `Stage` row, a `Type` row and no list
 of any of them. That
-the category row opens a checkbox per group, each with its colour; that unticking one leaves the
-rest on and **lights the row's icon**; that the list's `x` leaves the filter open, a second tap on
+the category row opens a row per group, each with its colour, **every one highlighted** and **no
+checkbox anywhere in the filter** — `important only` included; that clicking one unhighlights it
+alone, leaves the rest on and **lights the row's icon**, and that clicking it again highlights it; that the list's `x` leaves the filter open, a second tap on
 a row shuts its list, and a tap outside shuts both. That on the board the filter adds an assignee and **one** important
 toggle, that neither appears in a calendar view, and that no `P1`, `P2` or `P3` chip is left
 anywhere in it.
@@ -552,6 +553,12 @@ is already showing. That the **week** view still has its seven, and that clickin
 the day preview — the same check must come out the other way in the two views, or a rule that
 removed both would pass as one that removed one.
 
+**A week block carries no time.** That at 1200 px and at 360 px no timed block in the week's hour
+grid shows a time — its text is its title and nothing else — while the same entry in the **day**
+view does show `HH:MM–HH:MM`, and a timed span in the week's top strip still shows its start on
+its first day. The day view is the half that makes the week's absence mean something: a rule
+that dropped the time from every block would pass the week alone.
+
 **The kanban on a phone, horizontally.** That exactly one column is visible: the next column's
 left edge is at or past the viewport's right edge. This is the check the sliver of `done` beside
 `doing` failed, and a gap reintroduced between the columns must turn it red. That the header's
@@ -619,7 +626,8 @@ one occurrence of the weekly task writes an **override** starting on the new day
 file byte for byte as it was, and is drawn on the new day. At 360 px: that a held line lifts and
 lands on the day under the finger, opening neither the popup nor the day preview. In the week:
 that a timed block dropped in the next column, two hours lower than it was, lands on that column's
-day **two hours later, keeping its length**. In the day at 360 px, held and moved an hour up and
+day **two hours later, keeping its length**, and that the copy under the pointer **reads the time
+it would land on** while it is held, though the block at rest shows none. In the day at 360 px, held and moved an hour up and
 sideways: that the copy stays in its column, reads the time it would land on while it is held,
 and the block lands an hour earlier on the same day. On a screen tall enough for the whole day,
 that a block dropped at the bottom of the column **ends at midnight** and is still in the hour
@@ -718,7 +726,8 @@ moves the card to the front and **opens no popup**; and that tapping it again re
 the card goes back to its place by date.
 
 **The filter.** That the dropdown holds a `Tags` row and no list; that the row opens the tag list
-over the filter and its icon lights while a tag is ticked. That ticking one tag shows only the
+over the filter and its icon lights while a tag is ticked; that the list holds **no checkbox**,
+nothing highlighted until a tag is clicked and that tag alone highlighted after. That ticking one tag shows only the
 notes carrying it, two tags show either, and `untagged` shows the note with none; that the funnel
 shows the count; and that a reload keeps it.
 
@@ -749,6 +758,13 @@ the list's `<` hides the list alone and its `>` sits under the tag list's `<`, t
 brings both back, that the tag list's `<` alone moves the list to the left edge, that Ctrl+B
 hides both while either shows and brings both back at their dragged width, and that a layout kept
 from before the per-column folds comes back with both hidden; and nothing scrolls sideways at 320 or 360 px, light and dark.
+
+**The editor's width and its scrollbar.** That at 1200 px and at 360 px the text starts and ends
+`0.8rem` inside its pane — the same margin at both widths, which is the rule — and that at 1920 px
+with both columns folded it is **80rem wide and centred**, the measurement the old 46rem fails. That
+the editor's scroller computes a **thin** scrollbar whose thumb is the theme's `--link`, in light
+and in dark, and that the zettel list still has none. What it looks like is a screenshot's to
+judge; that it is the accent and thin is what can fail.
 
 **Tabs.** That a single click opens an italic preview tab and a second single click on another
 card **replaces** it; that a double click opens an upright tab that a later single click leaves

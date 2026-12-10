@@ -129,7 +129,8 @@ search; closing it comes back to the search as it was. Search ignores the filter
 
 **The filter** is a dropdown off the funnel holding one row, **Tags** — a tag icon with `Tags`
 beside it, shaped like the calendar filter's Category row. Tapping it opens the tag list as a
-popup over the filter, a checkbox per tag, alphabetically, and `untagged` last; its `x` or a
+popup over the filter, a row per tag, alphabetically, and `untagged` last — no checkboxes, a
+ticked tag highlighted as in [How Mine looks](../REQUIREMENTS.md#how-mine-looks); its `x` or a
 second tap on the row shuts it and leaves the filter, a tap outside shuts both, and a long list
 scrolls inside it. **The row's icon is lit while any tag is ticked.** The desktop tag list beside
 the grid is the same selection. **With nothing ticked every note shows.** Ticking tags narrows the grid to the
