@@ -730,6 +730,36 @@ ok('merging with a tag already there', (await fileOf(K3)).text.includes('tags:\n
 eq('leaving updated as it was', await updatedOf(K3), k3Updated);
 eq('and the tag stays ticked under its new name', await side(), ['#method*:2', 'untagged:0']);
 
+// ---- the editor's width and its scrollbar ------------------------------------------------------
+
+// The text sits 0.8rem (13 px) inside its pane at every width, and stops at 80rem, centred.
+const edges = () => ev(`(() => { const e = [...document.querySelectorAll('#ed .cm-editor')].find(c => c.getClientRects().length);
+  const p = e.closest('.zpanes'), r = p.getBoundingClientRect(), t = e.getBoundingClientRect(), h = e.closest('.zhold').getBoundingClientRect();
+  return { edges: [Math.round(t.left - r.left), Math.round(r.left + p.clientWidth - t.right)],
+    hold: Math.round(h.width), gaps: [Math.round(h.left - r.left), Math.round(r.left + p.clientWidth - h.right)] }; })()`);
+for (const w of [1200, 360]) {
+  await viewport(w);
+  await fresh();
+  await mouse(`document.querySelector('.zcard')`);
+  await sleep(500);
+  eq(`at ${w} px the text is 0.8rem inside its pane on both sides`, (await edges()).edges, [13, 13]);
+}
+await viewport(1920);
+await fresh();
+await mouse(`document.querySelector('.zcard')`);
+await key('b', CTRL);
+await sleep(300);
+const wide = await edges();
+eq('at 1920 px with both columns folded it is 80rem wide and centred',
+  [wide.hold, Math.abs(wide.gaps[0] - wide.gaps[1]) <= 1], [1280, true]);
+await key('b', CTRL);
+// The harness hides scrollbars, so the rules are read rather than the bar.
+eq('the editor\'s scrollbar is a 4 px line in --link, and the list has none', await ev(`(() => {
+  const rules = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules]; } catch { return []; } });
+  const r = sel => rules.find(x => x.selectorText === sel)?.style;
+  return [r('.zpanes::-webkit-scrollbar')?.width, r('.zpanes::-webkit-scrollbar-thumb')?.background,
+    getComputedStyle(document.querySelector('.zlist')).scrollbarWidth]; })()`), ['4px', 'var(--link)', 'none']);
+
 eq('no error, rejection or CSP violation in any of it', await ev(`__errs`), []);
 
 report('zettelkasten');

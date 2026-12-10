@@ -283,8 +283,10 @@ const mouseDrag = async (from, to, hold = 0) => {
   await m('mousePressed', x0, y0);
   await sleep(hold);
   for (let i = 1; i <= 6; i++) { await m('mouseMoved', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6); await sleep(30); }
+  const when = await ev(`document.querySelector('.drag-ghost .when')?.textContent || ''`);
   await m('mouseReleased', x1, y1);
   await sleep(1200);
+  return { when };
 };
 
 // ---- 1. every view fits a phone, in both schemes ----------------------------------------------
@@ -1061,20 +1063,25 @@ await listIcon('group');
 await sleep(250);
 const groups = await ev(`({
   shown: document.querySelectorAll('#filter-sub .glab.grp').length,
-  swatches: document.querySelectorAll('#filter-sub .glab.grp .swatch').length
+  swatches: document.querySelectorAll('#filter-sub .glab.grp .swatch').length,
+  lit: document.querySelectorAll('#filter-sub .glab.grp.on').length,
+  boxes: document.querySelectorAll('#filter-pop input[type=checkbox], #filter-sub input[type=checkbox]').length
 })`);
-ok('the category icon opens a checkbox per group', groups.shown >= 3, `${groups.shown} checkboxes`);
+ok('the category icon opens a row per group', groups.shown >= 3, `${groups.shown} rows`);
 eq('each showing its colour', groups.swatches, groups.shown);
-await ev(`document.querySelectorAll('#filter-sub .glab.grp input')[0].click()`);
+eq('every one highlighted, and no checkbox anywhere in the filter', [groups.lit, groups.boxes],
+  [groups.shown, 0]);
+const litGroups = () => ev(`[...document.querySelectorAll('#filter-sub .glab.grp')].map(l => l.classList.contains('on'))`);
+await ev(`document.querySelectorAll('#filter-sub .glab.grp')[0].click()`);
 await sleep(500);
-const ticks = await ev(
-  `[...document.querySelectorAll('#filter-sub .glab.grp input')].map(i => i.checked)`);
-eq('unticking one leaves the rest on', [ticks[0], ticks.slice(1).every(Boolean)], [false, true]);
+const ticks = await litGroups();
+eq('clicking one unhighlights it alone', [ticks[0], ticks.slice(1).every(Boolean)], [false, true]);
 eq('and lights its icon', await ev(
   `[...document.querySelectorAll('#filter-body .mrow')].map(b => b.classList.contains('on'))`),
   [true, false, false]);
-await ev(`document.querySelectorAll('#filter-sub .glab.grp input')[0].click()`);
+await ev(`document.querySelectorAll('#filter-sub .glab.grp')[0].click()`);
 await sleep(500);
+eq('and clicking it again highlights it', (await litGroups()).every(Boolean), true);
 await ev(`document.querySelector('#filter-sub-close').click()`);
 eq('the list\'s x leaves the filter open', await ev(
   `[document.querySelector('#filter-sub').hidden, document.querySelector('#filter-pop').hidden]`),
@@ -1391,8 +1398,7 @@ eq('and nothing is on it while nothing is filtered', await countOn(), '');
 
 const tick = async text => {
   await ev(`[...document.querySelectorAll('#filter-pop .glab, #filter-sub .glab')]
-    .find(l => l.textContent.trim().endsWith(${JSON.stringify(text)}))
-    .querySelector('input').click()`);
+    .find(l => l.textContent.trim().endsWith(${JSON.stringify(text)})).click()`);
   await sleep(450);
 };
 const titles = () => ev(`[...document.querySelectorAll('.eline .what')].map(t => t.textContent)`);
@@ -1789,6 +1795,27 @@ eq('a timed span is in the top strip on both its days', seen.strip.length, 2);
 eq('and in the hour grid on neither', seen.grid, 0);
 eq('reading its start on the first day and its end, arrowed, on the last',
   seen.strip.map(t => t.replace(/\d\d:\d\d/, 'HH:MM')), ['HH:MM', '\u2192HH:MM']);
+
+// A week block is its title alone: where it sits on the gutter says when. The day view, which has
+// the width, keeps the time - the half that says the week's absence is the week's own rule.
+const blockTexts = () => ev(`[...document.querySelectorAll('.tcol .tev')]
+  .map(b => [!!b.querySelector('.when'), b.querySelector('.what').textContent === b.textContent])`);
+for (const w of [1200, 360]) {
+  await viewport(w);
+  await open('W');
+  const bt = await blockTexts();
+  ok(`at ${w} px the week has blocks to read`, bt.length > 0, 'none in the week');
+  eq(`at ${w} px no week block shows a time, its text its title`, bt.every(([t, only]) => !t && only), true);
+}
+await viewport(1200);
+await open('D');
+for (let i = 0; i < 14 && !(await blockTexts()).length; i++) {
+  await ev(`document.querySelector('#prev').click()`);
+  await sleep(300);
+}
+ok('while a day block does', await ev(`[...document.querySelectorAll('.tcol .tev')].length > 0
+  && [...document.querySelectorAll('.tcol .tev')].every(b => /^[0-9]{2}:[0-9]{2}/.test(b.querySelector('.when')?.textContent || ''))`),
+  'a day block without its time');
 // A title too long for its day is cut short inside the strip's cell; it does not widen that day's
 // column, which pushed the week past the pane's right edge. Read on a phone, across the same weeks.
 await viewport(360);
@@ -2271,9 +2298,10 @@ const lengthOf = text => (Date.parse(fm(text, 'end')) - Date.parse(fm(text, 'sta
 const tevOf = key => `document.querySelector('.tev[data-key=${JSON.stringify(key)}]')`;
 // A block that starts on a quarter and ends by 21:00, so two hours later is still that day. The
 // quarter is read as nearness to a whole one: `top` is rounded, so 14:00 reads 839.99995 minutes.
-const pickBlock = () => ev(`(() => { const b = [...document.querySelectorAll('.tcol .tev')].find(b =>
-    parseFloat(b.style.top) + parseFloat(b.style.height) <= 87.5
-    && Math.abs(parseFloat(b.style.top) * 14.4 / 15 - Math.round(parseFloat(b.style.top) * 14.4 / 15)) < 0.001 && b.querySelector('.when').textContent.includes('–'));
+// The week draws no time on a block, so whether it has an end is read from its file.
+const pickBlock = skip => ev(`(() => { const b = [...document.querySelectorAll('.tcol .tev')].find(b =>
+    !${JSON.stringify(skip)}.includes(b.dataset.key) && parseFloat(b.style.top) + parseFloat(b.style.height) <= 87.5
+    && Math.abs(parseFloat(b.style.top) * 14.4 / 15 - Math.round(parseFloat(b.style.top) * 14.4 / 15)) < 0.001);
   if (!b) return null;
   b.scrollIntoView({ block: 'center' });
   const cols = [...document.querySelectorAll('.tcol')]; const i = cols.indexOf(b.parentElement);
@@ -2282,8 +2310,12 @@ const pickBlock = () => ev(`(() => { const b = [...document.querySelectorAll('.t
     hour: b.parentElement.getBoundingClientRect().height / 24 }; })()`);
 const findBlock = async () => {
   for (let i = 0; i < 14; i++) {
-    const b = await pickBlock();
-    if (b) return b;
+    const skip = [];
+    for (let b; (b = await pickBlock(skip)); skip.push(b.key)) {
+      // One file of that title, as the entry is read back by it: the fixture has two Standups.
+      const same = (await files()).filter(f => fm(f, 'title') === b.title);
+      if (same.length === 1 && fm(same[0], 'end').includes('T') && !/^recurrence:/m.test(same[0])) return b;
+    }
     await ev(`document.querySelector('#prev').click()`);
     await sleep(300);
   }
@@ -2295,7 +2327,7 @@ await open('W');
 const block = await findBlock();
 ok('the week holds a block to drag', !!block, 'none found');
 const wk0 = await entryText(block.title);
-await mouseDrag(tevOf(block.key), async () => {
+const wheld = await mouseDrag(tevOf(block.key), async () => {
   const [x, y] = await centre(tevOf(block.key));
   const [cx] = await centre(`document.querySelector('.tcol[data-day="${block.to}"]')`);
   return [cx, y + 2 * block.hour];
@@ -2304,6 +2336,10 @@ const wk1 = await entryText(block.title);
 eq('in the week a block moves to the column it is dropped in', await dayOf(fm(wk1, 'start')), block.to);
 eq('and to the time its top edge lands on', await clock(fm(wk1, 'start')), await clock(fm(wk0, 'start')) + 120);
 eq('keeping its length', lengthOf(wk1), lengthOf(wk0));
+const wkStart = await clock(fm(wk1, 'start'));
+eq('its copy reads the time it would land on, though the block at rest shows none', wheld.when,
+  `${String(Math.floor(wkStart / 60)).padStart(2, '0')}:${String(wkStart % 60).padStart(2, '0')}–`
+  + `${String(Math.floor((wkStart + lengthOf(wk1)) / 60)).padStart(2, '0')}:${String((wkStart + lengthOf(wk1)) % 60).padStart(2, '0')}`);
 
 // The day: one column, so the copy moves only up and down; it shows the time it would land on.
 await viewport(360);

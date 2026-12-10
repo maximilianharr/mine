@@ -295,6 +295,10 @@ button.danger { color: var(--bad); background: none; border: 1px solid var(--lin
 }
 .glab { display: flex; align-items: center; gap: .55rem; padding: .45rem .3rem; font-size: .9rem; color: var(--fg); cursor: pointer; }
 .glab input { width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
+/* A filter's row has no box: ticked is the tag list's highlight, plain and muted is not. */
+.glab.pick { width: 100%; padding: .45rem .5rem; font-weight: 500; text-align: left; color: var(--muted); border-radius: .5rem; }
+.glab.pick:hover { color: var(--fg); }
+.glab.pick.on { color: var(--fg); font-weight: 700; background: var(--soft); }
 
 /* The line reports and is pressed. Nothing is drawn on it, so hover and press are what say it
    is a button - the same affordance the period label uses. `.bad` needs the second class to beat

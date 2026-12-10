@@ -225,17 +225,21 @@ await click('#settings-close');
 const tick = async label => {
   if (!(await shown('#filter-pop'))) { await click('#filter-btn'); await sleep(250); }
   if (!(await shown('#filter-sub'))) { await click('#filter-body [data-list="tags"]'); await sleep(250); }
-  await ev(`[...document.querySelectorAll('#filter-sub-body label')].find(l => l.textContent === ${JSON.stringify(label)}).querySelector('input').click()`);
+  await ev(`[...document.querySelectorAll('#filter-sub-body .glab')].find(l => l.textContent === ${JSON.stringify(label)}).click()`);
   await sleep(250);
 };
 await click('#filter-btn');
 await sleep(250);
 eq('the filter holds a Tags row and no list', await ev(`[[...document.querySelectorAll('#filter-body .mrow')]
-  .map(b => b.textContent), document.querySelectorAll('#filter-body label').length]`), [['Tags'], 0]);
+  .map(b => b.textContent), document.querySelectorAll('#filter-body .glab').length]`), [['Tags'], 0]);
 await click('#filter-body [data-list="tags"]');
 await sleep(250);
 ok('the row opens the tag list over the filter', await shown('#filter-sub') && await shown('#filter-pop'));
+const lit = () => ev(`[[...document.querySelectorAll('#filter-sub-body .glab.on')].map(l => l.textContent),
+  document.querySelectorAll('#filter-sub input[type=checkbox]').length]`);
+eq('the list holds no checkbox and nothing highlighted', await lit(), [[], 0]);
 await tick('#travel');
+eq('and the tag clicked alone is highlighted after', await lit(), [['#travel'], 0]);
 eq('and its icon lights while a tag is ticked',
   await ev(`document.querySelector('#filter-body [data-list="tags"]').classList.contains('on')`), true);
 eq('a ticked tag shows only the notes carrying it', await titles(), ['Trip ideas 2027']);

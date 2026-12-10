@@ -169,6 +169,16 @@ export function choose(options, current, onChange) {
   return s;
 }
 
+// A row in a filter. It is clicked rather than ticked, and highlighted while it is on.
+export function pickRow(cls, on, onChange) {
+  const b = el('button', `glab pick ${cls}`.trim());
+  b.type = 'button';
+  const set = v => { b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); };
+  set(on);
+  b.addEventListener('click', () => { on = !on; set(on); onChange(on); });
+  return b;
+}
+
 export function toggle(current, onChange) {
   const i = el('input');
   i.type = 'checkbox';

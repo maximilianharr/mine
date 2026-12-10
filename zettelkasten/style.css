@@ -126,7 +126,14 @@
 .ztab-x.dirty:hover::after { display: none; }
 
 .zpanes { flex: 1; min-height: 0; overflow-y: auto; }
-.zhold { max-width: 46rem; margin: 0 auto; padding: .4rem 1.2rem 2rem; }
+/* A long zettel's scrollbar is a thin line in the accent on no track. Chrome drops the -webkit-
+   rules once the standard ones are set, and those cannot go below `thin`, so they are Firefox's. */
+@supports (-moz-appearance: none) { .zpanes { scrollbar-width: thin; scrollbar-color: var(--link) transparent; } }
+.zpanes::-webkit-scrollbar { width: 4px; }
+.zpanes::-webkit-scrollbar-track { background: transparent; }
+.zpanes::-webkit-scrollbar-thumb { background: var(--link); border-radius: 2px; }
+/* The text takes the pane's width, a phone's margin at every width, and centres past 80rem. */
+.zhold { max-width: 80rem; margin: 0 auto; padding: .4rem .8rem 2rem; }
 .zbar { display: flex; align-items: center; gap: .3rem; min-height: 2.4rem; }
 .zbar > svg { flex: none; width: 1.1rem; height: 1.1rem; color: var(--muted); }
 .zbar .ftap { white-space: normal; overflow-wrap: anywhere; text-align: left; }
@@ -205,7 +212,7 @@
     display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 7; border: 0; background: var(--bg);
     padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);
   }
-  .zhold { padding: .3rem .8rem 2rem; }
+  .zhold { padding-top: .3rem; }
   .zclose { display: inline-flex; }
   .topbar { display: flex; gap: .1rem; padding-inline: .35rem; }
   .tb-side { flex: 1 1 0; }

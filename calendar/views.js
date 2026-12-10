@@ -262,7 +262,8 @@ function timeBlock(o, detailed) {
   b.style.setProperty('--c', colorOf(o.group));
   b.style.top = `${o.minutes / 1440 * 100}%`;
   b.style.height = `${Math.min(1440 - o.minutes, minutes(o)) / 1440 * 100}%`;
-  b.append(el('span', 'when', blockTime(o)));
+  // The week shows the title alone: where the block sits on the gutter says when it is.
+  if (detailed) b.append(el('span', 'when', blockTime(o)));
   b.append(el('span', 'what', o.title));
   if (detailed) {
     const meta = [labelOf(o.group), o.location, o.seriesId ? 'repeats' : ''].filter(Boolean);
@@ -368,9 +369,10 @@ function wireDrag(view) {
     },
     over: (ghost, t) => {
       const o = S.visible.get(ghost.dataset.key);
-      const when = ghost.querySelector('.tev > .when');
       mins = null;
-      if (!when) return;
+      if (!ghost.classList.contains('tev')) return;
+      // A week block has no time at rest; its copy gains one, as a quarter cannot be aimed by eye.
+      const when = ghost.querySelector(':scope > .when') || ghost.insertBefore(el('span', 'when'), ghost.firstChild);
       if (!t?.classList.contains('tcol')) return void (when.textContent = blockTime(o));
       const timed = o.end && !isAllDay(o.end);
       const len = timed ? Math.round((Date.parse(o.end) - Date.parse(o.start)) / 60000) : 60;

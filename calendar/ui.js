@@ -15,7 +15,7 @@ import { addIcons, el } from '../shared/ui.js';
 
 export {
   $, el, phone, icon, iconBtn, openPop, openRowPop, openCentred, closePops, registerPops,
-  row, choose, toggle, numberField, dateField
+  row, choose, toggle, pickRow, numberField, dateField
 } from '../shared/ui.js';
 
 export const S = {

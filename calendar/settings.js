@@ -22,7 +22,7 @@ import { THEMES, DATE_FORMATS, applyTheme, setPref } from '../shared/prefs.js';
 import { openGroups } from './popup.js';
 import {
   S, $, el, icon, closePops, openPop, openRowPop, openCentred, colorOf, labelOf, STAGE_COLOR, STAGE_LABEL,
-  row, choose, toggle, numberField, dateField
+  row, choose, toggle, pickRow, numberField, dateField
 } from './ui.js';
 
 export function openFilter() {
@@ -65,52 +65,40 @@ function groupNames() {
 
 function groupRows() {
   return groupNames().map(([name, label]) => {
-    const lab = el('label', 'glab grp');
-    const box = el('input');
-    box.type = 'checkbox';
-    box.checked = !S.hidden.has(name);
-    box.addEventListener('change', async () => {
-      if (box.checked) S.hidden.delete(name); else S.hidden.add(name);
+    const lab = pickRow('grp', !S.hidden.has(name), async on => {
+      if (on) S.hidden.delete(name); else S.hidden.add(name);
       await setKV('calendar.hiddenGroups', [...S.hidden]);
       S.render();
     });
     const sw = el('span', 'swatch');
     sw.style.background = colorOf(name);
-    lab.append(box, sw, el('span', '', label || name));
+    lab.append(sw, el('span', '', label || name));
     return lab;
   });
 }
 
 function stageRows() {
   return STAGES.map(stage => {
-    const lab = el('label', 'glab stg');
-    const box = el('input');
-    box.type = 'checkbox';
-    box.checked = !S.hiddenStages.has(stage);
-    box.addEventListener('change', async () => {
-      if (box.checked) S.hiddenStages.delete(stage); else S.hiddenStages.add(stage);
+    const lab = pickRow('stg', !S.hiddenStages.has(stage), async on => {
+      if (on) S.hiddenStages.delete(stage); else S.hiddenStages.add(stage);
       await setKV('calendar.hiddenStages', [...S.hiddenStages]);
       S.render();
     });
     const sw = el('span', 'swatch');
     sw.style.background = STAGE_COLOR[stage];
-    lab.append(box, sw, el('span', '', STAGE_LABEL[stage]));
+    lab.append(sw, el('span', '', STAGE_LABEL[stage]));
     return lab;
   });
 }
 
 function typeRows() {
   return [['task', 'Task'], ['event', 'Event']].map(([type, label]) => {
-    const lab = el('label', 'glab typ');
-    const box = el('input');
-    box.type = 'checkbox';
-    box.checked = !S.hiddenTypes.has(type);
-    box.addEventListener('change', async () => {
-      if (box.checked) S.hiddenTypes.delete(type); else S.hiddenTypes.add(type);
+    const lab = pickRow('typ', !S.hiddenTypes.has(type), async on => {
+      if (on) S.hiddenTypes.delete(type); else S.hiddenTypes.add(type);
       await setKV('calendar.hiddenTypes', [...S.hiddenTypes]);
       S.render();
     });
-    lab.append(box, el('span', '', label));
+    lab.append(el('span', '', label));
     return lab;
   });
 }
@@ -158,16 +146,12 @@ export function renderFilter() {
   if (!lists.includes(shown)) shown = 'group';
   const kids = [...lists.map(listBtn), el('div', 'fsep')];
 
-  const imp = el('label', 'glab imp');
-  const impBox = el('input');
-  impBox.type = 'checkbox';
-  impBox.checked = S.kfilter.importantOnly;
-  impBox.addEventListener('change', async () => {
-    S.kfilter.importantOnly = impBox.checked;
-    await setKV('calendar.importantOnly', impBox.checked);
+  const imp = pickRow('imp', S.kfilter.importantOnly, async on => {
+    S.kfilter.importantOnly = on;
+    await setKV('calendar.importantOnly', on);
     S.render();
   });
-  imp.append(impBox, el('span', 'glyph', '!'), el('span', '', 'important only'));
+  imp.append(el('span', 'glyph', '!'), el('span', '', 'important only'));
   kids.push(imp);
 
   // The assignee stays the board's own: a card is the one place a name is read off an entry.

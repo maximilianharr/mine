@@ -762,9 +762,10 @@ from before the per-column folds comes back with both hidden; and nothing scroll
 **The editor's width and its scrollbar.** That at 1200 px and at 360 px the text starts and ends
 `0.8rem` inside its pane — the same margin at both widths, which is the rule — and that at 1920 px
 with both columns folded it is **80rem wide and centred**, the measurement the old 46rem fails. That
-the editor's scroller computes a **thin** scrollbar whose thumb is the theme's `--link`, in light
-and in dark, and that the zettel list still has none. What it looks like is a screenshot's to
-judge; that it is the accent and thin is what can fail.
+the editor's scroller has a **4 px** scrollbar whose thumb is `--link`, and that the zettel list
+still has none. The harness runs Chromium with its scrollbars hidden, so this reads the rules and
+not the bar; what it looks like is a screenshot's to judge, and that it is the accent and thin is
+what can fail.
 
 **Tabs.** That a single click opens an italic preview tab and a second single click on another
 card **replaces** it; that a double click opens an upright tab that a later single click leaves

@@ -340,8 +340,6 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 /* ---- the hamburger's menu ---- */
 /* A repo with twenty groups scrolls inside its list rather than growing it past the screen. */
 #filter-pop, #filter-sub { max-height: 70dvh; overflow-y: auto; }
-/* The two list rows line up with the checkbox row below them. */
-#filter-body .mrow { padding-left: .3rem; }
 #filter-body .mrow.on svg { color: var(--today); }
 
 /* ---- the date picker, the zoom, and the filter's list of groups ---- */

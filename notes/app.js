@@ -8,7 +8,7 @@ import { openSearch, refreshSearch } from '../shared/search.js';
 import { loadPrefs, applyTheme, setPref, formatDate, THEMES, DATE_FORMATS } from '../shared/prefs.js';
 import {
   $, el, icon, iconBtn, addIcons, openPop, openRowPop, openCentred, closePops, registerPops,
-  row, choose, toggle
+  row, choose, toggle, pickRow
 } from '../shared/ui.js';
 import { dockable } from '../shared/drag.js';
 import { loadNotes, allTags, shows, tagOf, saveNote, deleteNote, pinNote } from './data.js';
@@ -337,12 +337,8 @@ function tagSide() {
 
 function tagRows() {
   return tagList().map(([t, text]) => {
-    const lab = el('label', 'glab');
-    const box = el('input');
-    box.type = 'checkbox';
-    box.checked = S.ticked.has(t);
-    box.addEventListener('change', () => tick(t, box.checked));
-    lab.append(box, el('span', '', text));
+    const lab = pickRow('', S.ticked.has(t), on => tick(t, on));
+    lab.append(el('span', '', text));
     return lab;
   });
 }
